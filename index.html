@@ -404,6 +404,9 @@
   .nt-badge.ok{background:#e3f1e3;color:#2f6b34;} .nt-badge.bad{background:#f8e1df;color:#a33a2f;} .nt-badge.wait{background:#f3ead8;color:#7a5a1e;}
   .nt-extra{font-size:12px;color:var(--muted);} .nt-line{font-size:12px;color:var(--ink-soft);margin-top:4px;}
   .nt-err{font-size:12.5px;color:#a33a2f;margin-top:3px;}
+  .side-warn{margin-left:auto;background:#c0392b;color:#fff;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 7px;line-height:1.5;}
+  .side-warn:empty{display:none;}
+  .bk-msgwarn{flex-basis:100%;font-size:13.5px;color:#a33a2f;font-weight:600;} .bk-msgwarn button{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:0;}
   .nt-todo{color:#a33a2f;font-weight:600;} .nt-wa{background:#25D366;color:#fff;border:0;margin-top:5px;padding:5px 10px;font-size:12.5px;border-radius:999px;cursor:pointer;} .nt-card{border-color:#e5b3ad;background:#fffaf9;}
   .nt-row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-size:14px;}
   .nt-row:first-of-type{border-top:0;}
@@ -2134,7 +2137,7 @@
     <div class="adm-shell">
     <nav class="admin-tabs adm-side" id="adminTabsRow" aria-label="Admin sections">
       <button data-admin-tab="overview" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Overview</span></button>
-      <button data-admin-tab="bookings"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg><span>Bookings</span></button>
+      <button data-admin-tab="bookings"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg><span>Bookings</span><span class="side-warn" id="bkWarn" title="Clients who didn't get their message"></span></button>
       <button data-admin-tab="classes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3"/><path d="M7.5 13h3M13.5 13h3M7.5 16.5h3"/></svg><span>Classes</span></button>
       <button data-admin-tab="loyalty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/></svg><span>Loyalty</span></button>
       <button data-admin-tab="clients"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/></svg><span>Clients</span></button>
@@ -12248,6 +12251,7 @@ function rerenderEverything(){
 function showAdminForRole(){
   document.getElementById('adminLogin').style.display='none';
   document.getElementById('adminAuthed').style.display='';
+  try{ msgWarnStart(); }catch(e){}
   const myBrands=userBrandsAll(currentUser);
   if(adminBrandView && !myBrands.includes(adminBrandView)) adminBrandView='';
   document.getElementById('userBadge').innerHTML=`
@@ -13397,6 +13401,8 @@ function renderBookingDayBar(all){
     <button class="bk-arrow" id="bkNext" title="Next day" aria-label="Next day">›</button>
     ${bookingDay!==t?'<button class="btn btn-ghost btn-sm" id="bkToday">Today</button>':''}
     <input type="date" id="bkPick" value="${bookingDay}" aria-label="Choose a day">
+    ${(()=>{ const todo=msgTodoBookings().map(bookingDayKey).filter(Boolean).sort(); const other=todo.filter(k=>k!==bookingDay);
+      return todo.length?`<div class="bk-msgwarn">⚠ ${todo.length} client${todo.length>1?'s':''} didn't get their message — tap 💬 Send on WhatsApp on the booking${other.length?` · <button id="bkMsgDay">show ${esc(dayKeyLabel(other[0]))}</button>`:''}</div>`:''; })()}
     ${waiting.length?`<div class="bk-waiting">⏳ ${waiting.length} request${waiting.length>1?'s':''} waiting on other days — <button id="bkNextReq">show ${esc(dayKeyLabel(waiting[0]))}</button></div>`:''}`;
   const go=(k)=>{ if(k){ bookingDay=k; renderAdminBookings(); } };
   document.getElementById('bkPrev').onclick=()=>go(shiftDayKey(bookingDay,-1));
@@ -13404,6 +13410,7 @@ function renderBookingDayBar(all){
   const tb=document.getElementById('bkToday'); if(tb) tb.onclick=()=>go(t);
   document.getElementById('bkPick').onchange=(e)=>go(e.target.value);
   const nr=document.getElementById('bkNextReq'); if(nr) nr.onclick=()=>go(waiting[0]);
+  const md=document.getElementById('bkMsgDay'); if(md) md.onclick=()=>go(msgTodoBookings().map(bookingDayKey).filter(k=>k&&k!==bookingDay).sort()[0]);
 }
 // A home visit, as staff see it: badge, saved prices, area and the address with a Maps link.
 function homeVisitHtml(bk){
@@ -15102,12 +15109,29 @@ function bindNotifRows(root,after){
     await pullNotifications(true); after();
   }));
 }
+// Upcoming bookings whose client didn't get an automatic message (same rule as the green button).
+function msgTodoBookings(){
+  if(!currentUser) return [];
+  return (STORE.bookings||[]).filter(bk=>canSeeBrand(currentUser,bk.brand) && bookingMsgHtml(bk).includes('data-nt-manual'));
+}
+// Sidebar: a red ⚠ number on Bookings while something needs sending.
+function msgWarnUpdate(){
+  const el=document.getElementById('bkWarn'); if(!el) return;
+  const n=msgTodoBookings().length;
+  el.textContent=n?('⚠ '+n):'';
+}
+let msgWarnTimer=null;
+function msgWarnStart(){
+  if(msgWarnTimer) return;
+  const tick=()=>{ if(currentUser) pullNotifications().then(()=>msgWarnUpdate()); };
+  tick(); msgWarnTimer=setInterval(tick,60000);
+}
 // Bookings tab: a warning card when automatic messages failed.
 function renderMsgIssues(){
   const wrap=document.getElementById('msgIssuesPanel'); if(!wrap) return;
   // Dec 2026: the big warning box confused staff. Each upcoming booking now shows its own
   // "Send on WhatsApp" button instead (bookingMsgHtml); the full list stays in Settings → Automatic messages.
-  wrap.innerHTML=''; return;
+  wrap.innerHTML=''; msgWarnUpdate(); return;
   const bad=NOTIFS.filter(n=>n.status==='failed'&&canSeeBrand(currentUser,n.brand)&&(n.ref_type==='booking'||currentAllowedTabs.includes('classes')));
   if(!bad.length){ wrap.innerHTML=''; return; }
   wrap.innerHTML=`<div class="rem-card nt-card"><div class="rem-head">⚠ ${bad.length} automatic message${bad.length>1?'s':''} could not be sent</div>
