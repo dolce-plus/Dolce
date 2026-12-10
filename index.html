@@ -403,7 +403,8 @@
   .nt-badge{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:#eee;color:#555;}
   .nt-badge.ok{background:#e3f1e3;color:#2f6b34;} .nt-badge.bad{background:#f8e1df;color:#a33a2f;} .nt-badge.wait{background:#f3ead8;color:#7a5a1e;}
   .nt-extra{font-size:12px;color:var(--muted);} .nt-line{font-size:12px;color:var(--ink-soft);margin-top:4px;}
-  .nt-err{font-size:12.5px;color:#a33a2f;margin-top:3px;} .nt-card{border-color:#e5b3ad;background:#fffaf9;}
+  .nt-err{font-size:12.5px;color:#a33a2f;margin-top:3px;}
+  .nt-todo{color:#a33a2f;font-weight:600;} .nt-wa{background:#25D366;color:#fff;border:0;margin-top:5px;padding:5px 10px;font-size:12.5px;border-radius:999px;cursor:pointer;} .nt-card{border-color:#e5b3ad;background:#fffaf9;}
   .nt-row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-size:14px;}
   .nt-row:first-of-type{border-top:0;}
   .nt-check{display:flex;gap:9px;align-items:flex-start;font-size:14px;margin:8px 0;cursor:pointer;grid-column:1/-1;}
@@ -13512,6 +13513,7 @@ function renderAdminBookings(){
       <td>${actions}${ptsBtn}</td>
     </tr>`;
   }).join('');
+  bindNotifRows(rows,()=>renderAdminBookings());
   rows.querySelectorAll('[data-home-price]').forEach(b=>b.addEventListener('click',()=>{
     const bk=STORE.bookings[idxById(STORE.bookings,b.dataset.homePrice)]; if(bk) openHomePriceForm(bk);
   }));
@@ -15056,7 +15058,17 @@ function bookingMsgHtml(bk){
   const mine=NOTIFS.filter(n=>n.ref_type==='booking'&&String(n.ref_id)===String(bk.id)&&n.kind!=='reminder');
   if(!mine.length) return '';
   const latest={}; mine.forEach(n=>{ if(!latest[n.kind]) latest[n.kind]=n; });   // newest first
-  return Object.values(latest).map(n=>`<div class="nt-line" title="${esc(n.last_error||'')}">✉ ${NOTIF_KIND[n.kind]}: ${notifStatusHtml(n)}</div>`).join('');
+  const t=bk.startAt?Date.parse(bk.startAt):bookingTime(bk);
+  const upcoming=!isNaN(t)&&t>Date.now();
+  return Object.values(latest).map(n=>{
+    // Not delivered (e.g. no iPhone notifications): one clear action on the booking itself,
+    // only while it still matters. Past appointments stay quiet.
+    if(n.status==='failed'){
+      if(!upcoming || !n.to_phone || !(['Requested','Confirmed'].includes(bk.status) || n.kind==='cancel')) return '';
+      return `<div class="nt-line nt-todo">Client didn't get “${NOTIF_KIND[n.kind]}”<br><button class="btn btn-sm nt-wa" data-nt-manual="${esc(n.id)}">💬 Send on WhatsApp</button></div>`;
+    }
+    return `<div class="nt-line" title="${esc(n.last_error||'')}">✉ ${NOTIF_KIND[n.kind]}: ${notifStatusHtml(n)}</div>`;
+  }).join('');
 }
 function notifRowHtml(n){
   const p=n.payload||{};
@@ -15093,6 +15105,9 @@ function bindNotifRows(root,after){
 // Bookings tab: a warning card when automatic messages failed.
 function renderMsgIssues(){
   const wrap=document.getElementById('msgIssuesPanel'); if(!wrap) return;
+  // Dec 2026: the big warning box confused staff. Each upcoming booking now shows its own
+  // "Send on WhatsApp" button instead (bookingMsgHtml); the full list stays in Settings → Automatic messages.
+  wrap.innerHTML=''; return;
   const bad=NOTIFS.filter(n=>n.status==='failed'&&canSeeBrand(currentUser,n.brand)&&(n.ref_type==='booking'||currentAllowedTabs.includes('classes')));
   if(!bad.length){ wrap.innerHTML=''; return; }
   wrap.innerHTML=`<div class="rem-card nt-card"><div class="rem-head">⚠ ${bad.length} automatic message${bad.length>1?'s':''} could not be sent</div>
