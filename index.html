@@ -404,8 +404,11 @@
   .nt-badge.ok{background:#e3f1e3;color:#2f6b34;} .nt-badge.bad{background:#f8e1df;color:#a33a2f;} .nt-badge.wait{background:#f3ead8;color:#7a5a1e;}
   .nt-extra{font-size:12px;color:var(--muted);} .nt-line{font-size:12px;color:var(--ink-soft);margin-top:4px;}
   .nt-err{font-size:12.5px;color:#a33a2f;margin-top:3px;}
-  .side-warn{margin-left:auto;background:#c0392b;color:#fff;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 7px;line-height:1.5;}
-  .side-warn:empty{display:none;}
+  #adminTabsRow .side-msgwarn{color:#b03a2e;}
+  #adminTabsRow .side-msgwarn b{margin-left:auto;background:#c0392b;color:#fff;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;line-height:1.5;}
+  .mw-back{position:fixed;inset:0;background:rgba(30,22,14,.35);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;}
+  .mw-box{background:var(--cream,#fffaf3);border-radius:16px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.25);}
+  .mw-box h3{margin:0 0 4px;font-size:18px;} .mw-row{padding:12px 0;border-top:1px solid var(--line);font-size:14px;}
   .bk-msgwarn{flex-basis:100%;font-size:13.5px;color:#a33a2f;font-weight:600;} .bk-msgwarn button{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:0;}
   .nt-todo{color:#a33a2f;font-weight:600;} .nt-wa{background:#25D366;color:#fff;border:0;margin-top:5px;padding:5px 10px;font-size:12.5px;border-radius:999px;cursor:pointer;} .nt-card{border-color:#e5b3ad;background:#fffaf9;}
   .nt-row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-size:14px;}
@@ -2137,7 +2140,8 @@
     <div class="adm-shell">
     <nav class="admin-tabs adm-side" id="adminTabsRow" aria-label="Admin sections">
       <button data-admin-tab="overview" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Overview</span></button>
-      <button data-admin-tab="bookings"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg><span>Bookings</span><span class="side-warn" id="bkWarn" title="Clients who didn't get their message"></span></button>
+      <button data-admin-tab="bookings"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg><span>Bookings</span></button>
+      <button type="button" id="msgWarnBtn" class="side-msgwarn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.3v.2"/></svg><span>Not notified</span><b id="msgWarnN"></b></button>
       <button data-admin-tab="classes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3"/><path d="M7.5 13h3M13.5 13h3M7.5 16.5h3"/></svg><span>Classes</span></button>
       <button data-admin-tab="loyalty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/></svg><span>Loyalty</span></button>
       <button data-admin-tab="clients"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/></svg><span>Clients</span></button>
@@ -13401,8 +13405,6 @@ function renderBookingDayBar(all){
     <button class="bk-arrow" id="bkNext" title="Next day" aria-label="Next day">›</button>
     ${bookingDay!==t?'<button class="btn btn-ghost btn-sm" id="bkToday">Today</button>':''}
     <input type="date" id="bkPick" value="${bookingDay}" aria-label="Choose a day">
-    ${(()=>{ const todo=msgTodoBookings().map(bookingDayKey).filter(Boolean).sort(); const other=todo.filter(k=>k!==bookingDay);
-      return todo.length?`<div class="bk-msgwarn">⚠ ${todo.length} client${todo.length>1?'s':''} didn't get their message — tap 💬 Send on WhatsApp on the booking${other.length?` · <button id="bkMsgDay">show ${esc(dayKeyLabel(other[0]))}</button>`:''}</div>`:''; })()}
     ${waiting.length?`<div class="bk-waiting">⏳ ${waiting.length} request${waiting.length>1?'s':''} waiting on other days — <button id="bkNextReq">show ${esc(dayKeyLabel(waiting[0]))}</button></div>`:''}`;
   const go=(k)=>{ if(k){ bookingDay=k; renderAdminBookings(); } };
   document.getElementById('bkPrev').onclick=()=>go(shiftDayKey(bookingDay,-1));
@@ -13410,7 +13412,6 @@ function renderBookingDayBar(all){
   const tb=document.getElementById('bkToday'); if(tb) tb.onclick=()=>go(t);
   document.getElementById('bkPick').onchange=(e)=>go(e.target.value);
   const nr=document.getElementById('bkNextReq'); if(nr) nr.onclick=()=>go(waiting[0]);
-  const md=document.getElementById('bkMsgDay'); if(md) md.onclick=()=>go(msgTodoBookings().map(bookingDayKey).filter(k=>k&&k!==bookingDay).sort()[0]);
 }
 // A home visit, as staff see it: badge, saved prices, area and the address with a Maps link.
 function homeVisitHtml(bk){
@@ -15071,8 +15072,8 @@ function bookingMsgHtml(bk){
     // Not delivered (e.g. no iPhone notifications): one clear action on the booking itself,
     // only while it still matters. Past appointments stay quiet.
     if(n.status==='failed'){
-      if(!upcoming || !n.to_phone || !(['Requested','Confirmed'].includes(bk.status) || n.kind==='cancel')) return '';
-      return `<div class="nt-line nt-todo">Client didn't get “${NOTIF_KIND[n.kind]}”<br><button class="btn btn-sm nt-wa" data-nt-manual="${esc(n.id)}">💬 Send on WhatsApp</button></div>`;
+      // Shown in the sidebar ("Not notified"), not on the booking.
+      return '';
     }
     return `<div class="nt-line" title="${esc(n.last_error||'')}">✉ ${NOTIF_KIND[n.kind]}: ${notifStatusHtml(n)}</div>`;
   }).join('');
@@ -15110,16 +15111,48 @@ function bindNotifRows(root,after){
   }));
 }
 // Upcoming bookings whose client didn't get an automatic message (same rule as the green button).
-function msgTodoBookings(){
+// Upcoming appointments only; a cancellation still matters for a future date.
+function msgTodo(){
   if(!currentUser) return [];
-  return (STORE.bookings||[]).filter(bk=>canSeeBrand(currentUser,bk.brand) && bookingMsgHtml(bk).includes('data-nt-manual'));
+  const out=[];
+  (STORE.bookings||[]).filter(bk=>canSeeBrand(currentUser,bk.brand)).forEach(bk=>{
+    const t=bk.startAt?Date.parse(bk.startAt):bookingTime(bk);
+    if(isNaN(t)||t<=Date.now()) return;
+    const latest={};
+    NOTIFS.filter(n=>n.ref_type==='booking'&&String(n.ref_id)===String(bk.id)&&n.kind!=='reminder').forEach(n=>{ if(!latest[n.kind]) latest[n.kind]=n; });
+    Object.values(latest).forEach(n=>{
+      if(n.status==='failed' && n.to_phone && (['Requested','Confirmed'].includes(bk.status)||n.kind==='cancel')) out.push({n,bk,t});
+    });
+  });
+  return out.sort((a,b)=>a.t-b.t);
 }
-// Sidebar: a red ⚠ number on Bookings while something needs sending.
+// Sidebar: "⚠ Not notified  1" under Bookings while something needs sending (hidden otherwise).
 function msgWarnUpdate(){
-  const el=document.getElementById('bkWarn'); if(!el) return;
-  const n=msgTodoBookings().length;
-  el.textContent=n?('⚠ '+n):'';
+  const btn=document.getElementById('msgWarnBtn'); if(!btn) return;
+  const canBk=(typeof currentAllowedTabs==='undefined'||!Array.isArray(currentAllowedTabs)||currentAllowedTabs.includes('bookings'));
+  const n=canBk?msgTodo().length:0;
+  btn.hidden=!n; document.getElementById('msgWarnN').textContent=n||'';
 }
+function openMsgWarn(){
+  document.querySelectorAll('.mw-back').forEach(x=>x.remove());
+  const list=msgTodo();
+  const back=document.createElement('div'); back.className='mw-back';
+  back.innerHTML=`<div class="mw-box" role="dialog" aria-label="Clients not notified">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;"><div><h3>Clients not notified</h3>
+      <div class="rem-meta">The app couldn't send these messages (usually the client has no iPhone notifications). Send them on WhatsApp instead.</div></div>
+      <button class="btn btn-ghost btn-sm" data-mw-close>Close</button></div>
+    ${list.length?list.map(({n,bk})=>{ const p=n.payload||{};
+      return `<div class="mw-row"><b>${esc(p.name||bk.client||'Client')}</b> · <span class="brand-tag" style="background:${brandColor[n.brand]||'#888'}">${esc(BRANDS[n.brand]?BRANDS[n.brand].name:n.brand)}</span><br>
+        <span class="rem-meta">${esc(p.service||bk.service||'')} · ${esc(p.date||bk.date||'')} ${esc(p.time||bk.time||'')}</span><br>
+        <span class="nt-todo">Didn't get “${NOTIF_KIND[n.kind]||n.kind}”</span><br>
+        <button class="btn btn-sm nt-wa" data-nt-manual="${esc(n.id)}">💬 Send on WhatsApp</button></div>`; }).join('')
+      :'<div class="mw-row">All done — nothing to send.</div>'}
+  </div>`;
+  document.body.appendChild(back);
+  back.addEventListener('click',e=>{ if(e.target===back||e.target.closest('[data-mw-close]')) back.remove(); });
+  bindNotifRows(back,()=>{ msgWarnUpdate(); if(msgTodo().length) openMsgWarn(); else back.remove(); });
+}
+document.getElementById('msgWarnBtn').addEventListener('click',openMsgWarn);
 let msgWarnTimer=null;
 function msgWarnStart(){
   if(msgWarnTimer) return;
