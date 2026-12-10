@@ -404,7 +404,8 @@
   .nt-badge.ok{background:#e3f1e3;color:#2f6b34;} .nt-badge.bad{background:#f8e1df;color:#a33a2f;} .nt-badge.wait{background:#f3ead8;color:#7a5a1e;}
   .nt-extra{font-size:12px;color:var(--muted);} .nt-line{font-size:12px;color:var(--ink-soft);margin-top:4px;}
   .nt-err{font-size:12.5px;color:#a33a2f;margin-top:3px;}
-  #adminTabsRow .side-msgwarn{color:#b03a2e;}
+  #adminTabsRow .side-msgwarn.has{color:#b03a2e;}
+  #adminTabsRow .side-msgwarn b:empty{display:none;}
   #adminTabsRow .side-msgwarn b{margin-left:auto;background:#c0392b;color:#fff;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;line-height:1.5;}
   .mw-back{position:fixed;inset:0;background:rgba(30,22,14,.35);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;}
   .mw-box{background:var(--cream,#fffaf3);border-radius:16px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.25);}
@@ -2140,8 +2141,8 @@
     <div class="adm-shell">
     <nav class="admin-tabs adm-side" id="adminTabsRow" aria-label="Admin sections">
       <button data-admin-tab="overview" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Overview</span></button>
+      <button type="button" id="msgWarnBtn" class="side-msgwarn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.3v.2"/></svg><span>Not notified</span><b id="msgWarnN"></b></button>
       <button data-admin-tab="bookings"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg><span>Bookings</span></button>
-      <button type="button" id="msgWarnBtn" class="side-msgwarn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.3v.2"/></svg><span>Not notified</span><b id="msgWarnN"></b></button>
       <button data-admin-tab="classes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3"/><path d="M7.5 13h3M13.5 13h3M7.5 16.5h3"/></svg><span>Classes</span></button>
       <button data-admin-tab="loyalty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/></svg><span>Loyalty</span></button>
       <button data-admin-tab="clients"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/></svg><span>Clients</span></button>
@@ -15131,7 +15132,7 @@ function msgWarnUpdate(){
   const btn=document.getElementById('msgWarnBtn'); if(!btn) return;
   const canBk=(typeof currentAllowedTabs==='undefined'||!Array.isArray(currentAllowedTabs)||currentAllowedTabs.includes('bookings'));
   const n=canBk?msgTodo().length:0;
-  btn.hidden=!n; document.getElementById('msgWarnN').textContent=n||'';
+  btn.hidden=!canBk; btn.classList.toggle('has',n>0); document.getElementById('msgWarnN').textContent=n||'';
 }
 function openMsgWarn(){
   document.querySelectorAll('.mw-back').forEach(x=>x.remove());
