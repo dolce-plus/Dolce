@@ -6159,15 +6159,25 @@ let shopQ='', shopQTimer=null, SHOP_RET=null;
 function shopBase(){ return STORE.products.filter(p=>p.active!==false&&(shopBrand==='all'||p.brand===shopBrand)); }
 /* Collections are whatever categories the Admin has given products — never a
    fixed list — limited to the brand being browsed. */
+/* Dec 2026: collections use the product's chatbot category (Admin → Products → Chatbot tags:
+   skincare, makeup, activewear…), so every product is in one; the old free-text category is
+   only used for a product that has no chatbot category yet. */
+const SHOP_COLL_LBL={
+  en:{skincare:'Skincare',makeup:'Makeup','hair care':'Hair care','hair fragrance':'Hair perfume','body care':'Body care',wellness:'Wellness','wellness device':'Devices',activewear:'Activewear','studio accessory':'Accessories'},
+  ar:{skincare:'العناية بالبشرة',makeup:'المكياج','hair care':'العناية بالشعر','hair fragrance':'عطر الشعر','body care':'العناية بالجسم',wellness:'العافية','wellness device':'أجهزة',activewear:'ملابس رياضية','studio accessory':'إكسسوارات'},
+  ku:{skincare:'چاودێری پێست',makeup:'مەیکئەپ','hair care':'چاودێری قژ','hair fragrance':'بۆنی قژ','body care':'چاودێری جەستە',wellness:'تەندروستی','wellness device':'ئامێر',activewear:'جلی وەرزش','studio accessory':'پێداویستی'}
+};
+function prodColl(p){ return String((p&&(p.botCat||p.category))||'').trim(); }
+function collLabel(c){ const L=SHOP_COLL_LBL[lang]||SHOP_COLL_LBL.en; return L[String(c).toLowerCase()]||SHOP_COLL_LBL.en[String(c).toLowerCase()]||c; }
 function shopCategories(){
   const seen=new Map();
-  shopBase().forEach(p=>{ const c=String(p.category||'').trim(); if(c && !seen.has(c.toLowerCase())) seen.set(c.toLowerCase(),c); });
-  return [...seen.values()].sort((a,b)=>a.localeCompare(b));
+  shopBase().forEach(p=>{ const c=prodColl(p); if(c && !seen.has(c.toLowerCase())) seen.set(c.toLowerCase(),c); });
+  return [...seen.values()].sort((a,b)=>collLabel(a).localeCompare(collLabel(b)));
 }
 function shopProducts(){
   const order=new Map(STORE.products.map((p,i)=>[p,i]));
   let list=shopBase();
-  if(shopCat!=='all') list=list.filter(p=>String(p.category||'').trim().toLowerCase()===shopCat.toLowerCase());
+  if(shopCat!=='all') list=list.filter(p=>prodColl(p).toLowerCase()===shopCat.toLowerCase());
   if(shopFavOnly) list=list.filter(p=>isFav(p.id));
   const featured=(a,b)=>(numOr0(a.sort)-numOr0(b.sort))||(order.get(a)-order.get(b));
   const inStockFirst=(a,b)=>(numOr0(a.stock)>0?0:1)-(numOr0(b.stock)>0?0:1);
@@ -6309,7 +6319,7 @@ function sortSheetBody(){
     <div class="lux-eyebrow">${t('sortBy')}</div>
     <div class="lux-chips">${sorts.map(([k,l])=>chip(shopSort===k,`data-sort="${k}"`,esc(l))).join('')}</div>
     ${cats.length?`<div class="lux-eyebrow" style="margin-top:22px;">${t('collections')}</div>
-    <div class="lux-chips">${chip(shopCat==='all','data-cat-f="all"',esc(t('allBrands')))}${cats.map(c=>chip(shopCat.toLowerCase()===c.toLowerCase(),`data-cat-f="${attr(c)}"`,esc(c))).join('')}</div>`:''}
+    <div class="lux-chips">${chip(shopCat==='all','data-cat-f="all"',esc(t('allBrands')))}${cats.map(c=>chip(shopCat.toLowerCase()===c.toLowerCase(),`data-cat-f="${attr(c)}"`,esc(collLabel(c)))).join('')}</div>`:''}
     <div class="lux-eyebrow" style="margin-top:22px;">${t('show')}</div>
     <div class="lux-chips">${chip(shopFavOnly,'data-favonly="1"',`♡ ${esc(t('favouritesOnly'))}`)}</div>
     <div class="sort-actions">
@@ -6661,7 +6671,7 @@ function renderProduct(){
       ${dots}
     </div>
     <div class="pd-info">
-      <div class="lux-eyebrow">${esc(BRANDS[p.brand].name)}${p.category?` · ${esc(p.category)}`:''}</div>
+      <div class="lux-eyebrow">${esc(BRANDS[p.brand].name)}${prodColl(p)?` · ${esc(collLabel(prodColl(p)))}`:''}</div>
       <h1 class="pd-title">${esc(p.n)}</h1>
       <div class="pd-row"><span class="pd-price">${cardPrice(p)}</span>${stockChip}</div>
       ${p.desc?`<div class="pd-about"><div class="lux-eyebrow" style="margin:22px 0 8px;">${t('aboutProduct')}</div><div class="pd-desc">${esc(p.desc)}</div></div>`:''}
@@ -9988,7 +9998,7 @@ function srItems(){
   let sig=[TT.at,MBS.at,MAN.at,isoOf(new Date()),(STORE.products||[]).length].join('|');
   let h=0; const mix=(x)=>{ x=String(x==null?'':x); for(let i=0;i<x.length;i+=7) h=(h*31+x.charCodeAt(i))|0; h=(h*31+x.length)|0; };
   Object.keys(BRANDS).forEach(b=>(svcList(b)||[]).forEach(s=>{ mix(s.id); mix(s.n); mix(s.cat); mix(s.price); mix(s.discount); mix(s.salePrice); mix(s.desc); mix(s.image); }));
-  (STORE.products||[]).forEach(p=>{ mix(p.id); mix(p.n); mix(p.price); mix(p.discount); mix(p.salePrice); mix(p.active); mix(p.stock); mix(p.category); mix(p.image); });
+  (STORE.products||[]).forEach(p=>{ mix(p.id); mix(p.n); mix(p.price); mix(p.discount); mix(p.salePrice); mix(p.active); mix(p.stock); mix(p.category); mix(p.botCat); mix(p.image); });
   sig+='|'+h;
   if(SR_INDEX.sig===sig) return SR_INDEX.items;
   SR_INDEX={sig,items:srBuildItems()};
