@@ -411,7 +411,9 @@
   .mw-box{background:var(--cream,#fffaf3);border-radius:16px;max-width:560px;width:100%;max-height:85vh;overflow:auto;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.25);}
   .mw-box h3{margin:0 0 4px;font-size:18px;} .mw-row{padding:12px 0;border-top:1px solid var(--line);font-size:14px;}
   .bk-msgwarn{flex-basis:100%;font-size:13.5px;color:#a33a2f;font-weight:600;} .bk-msgwarn button{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:0;}
-  .nt-todo{color:#a33a2f;font-weight:600;} .nt-wa{background:#25D366;color:#fff;border:0;margin-top:5px;padding:5px 10px;font-size:12.5px;border-radius:999px;cursor:pointer;} .nt-card{border-color:#e5b3ad;background:#fffaf9;}
+  .nt-todo{color:#a33a2f;font-weight:600;}
+  .ai-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px;}
+  .ai-chip{border:1px solid var(--line);background:var(--card,#fff);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;} .nt-wa{background:#25D366;color:#fff;border:0;margin-top:5px;padding:5px 10px;font-size:12.5px;border-radius:999px;cursor:pointer;} .nt-card{border-color:#e5b3ad;background:#fffaf9;}
   .nt-row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-size:14px;}
   .nt-row:first-of-type{border-top:0;}
   .nt-check{display:flex;gap:9px;align-items:flex-start;font-size:14px;margin:8px 0;cursor:pointer;grid-column:1/-1;}
@@ -10949,92 +10951,13 @@ function svcTags(s){
   return {pc:list(s.pc), sc:list(s.sc), area:String(s.area||''), base:String(s.base||''), bot:TAG_HANDLING.includes(s.bot)?s.bot:(list(s.pc).length||list(s.sc).length?'recommend':'')};
 }
 
-/* What clients say → concern names. Longer phrases win over shorter ones, and the
-   words a phrase uses can't be reused by another phrase. Latin words also match
-   with a plural/-ing ending; Arabic/Kurdish match inside words (prefixes like ال/و). */
-const TAG_LEX={
-  active_acne:['acne','pimple','pimples','breakout','breakouts','zits','blackheads','whiteheads','حب الشباب','حبوب','حبوب الوجه','بثور','رؤوس سوداء','زیپکه','زیپکەی','زیپکە','پرزە','دەنکە'],
-  acne_scars:['acne scars','acne scar','scars from acne','pitted scars','scars','scar','ندبات','ندبه','آثار عميقة','حفر حب الشباب','حفر','جێ زیپکە','شوێنەواری زیپکە','برین','جێ برین','کونکونی پێست'],
-  post_acne_marks:['acne marks','red marks','dark marks','post acne','marks from pimples','آثار حب الشباب','اثار حب الشباب','بقع حب الشباب','پەڵەی زیپکە','شوێنی زیپکە'],
-  pigmentation:['pigmentation','dark spots','dark spot','brown spots','melasma','uneven skin tone','uneven tone','discoloration','discolouration','freckles','age spots','hyperpigmentation','تصبغات','تصبغ','كلف','بقع داكنة','بقع','نمش','توحيد لون البشرة','پەڵە','پەڵەی ڕەش','پەڵەی قاوەیی','ڕەنگی ناڕێک','میلاسما','کەلەف'],
-  wrinkles:['wrinkles','wrinkle','forehead lines','frown lines','crows feet','crow\'s feet','laughter lines','smile lines','تجاعيد','تجعيد','خطوط الجبهة','خطوط الضحك','لۆچ','لۆچی','چرچ','چرچی','هێڵی ناوچەوان'],
-  fine_lines:['fine lines','fine line','first lines','خطوط رفيعة','خطوط دقيقة','هێڵی ورد','هێڵە وردەکان'],
-  skin_laxity:['sagging','saggy','loose skin','skin tightening','tighten my skin','firm my skin','firmness','lifting','face lift','facelift','jowls','droopy','ترهل','شد الوجه','شد البشرة','رفع الوجه','شل بوون','شلبوونی پێست','داکەوتن','توندکردنەوەی پێست'],
-  skin_texture:['skin texture','rough skin','bumpy skin','uneven texture','smooth skin','smoother skin','ملمس البشرة','خشونة','نعومة البشرة','زبری پێست','نەرمی پێست'],
-  pores:['pores','pore','large pores','open pores','enlarged pores','مسام','المسام','مسامات','کونیله','کونیلەکان','کونەکانی پێست'],
-  sun_damage:['sun damage','sun spots','sunspots','sun burn','sunburn','sun-damaged','أضرار الشمس','اضرار الشمس','حروق الشمس','تضرر من الشمس','زیانی خۆر','سووتانی خۆر'],
-  skin_hydration:['dry skin','dehydrated skin','flaky skin','tight skin','skin hydration','hydrate my skin','moisturise','moisturize','moisturising','moisturizing','بشرة جافة','جفاف البشرة','ترطيب البشرة','ترطيب','پێستی وشک','وشکی پێست','شێداری پێست','شێدارکردنەوە'],
-  dull_skin:['dull skin','dull','glow','glowing','radiance','radiant','tired looking skin','tired skin','brighten','brightening','lifeless skin','بشرة باهتة','بهتان','نضارة','اشراقة','إشراقة','تفتيح','پێستی بێڕۆح','بێ ڕۆح','درەوشانەوە','گەشاوەیی','ڕووناککردنەوە'],
-  oily_skin:['oily skin','greasy skin','shiny skin','oily face','بشرة دهنية','دهون الوجه','لمعان','پێستی چەور','چەوری پێست'],
-  volume_loss:['volume loss','lost volume','hollow cheeks','sunken','thin face','volume','fillers','filler','فقدان الحجم','امتلاء','فلر','فيلر','خدود','ڤۆلیوم','فیلەر','پڕکردنەوە'],
-  facial_contouring:['contouring','jawline','jaw line','slim jaw','slimmer jaw','chin shape','cheekbones','double chin','face shape','slim face','v shape','نحت الوجه','خط الفك','الذقن المزدوج','غبغب','عظام الخد','شێوەی دەموچاو','چەناگەی دووجار','هێڵی شەویلگە'],
-  lip_enhancement:['lip filler','lip fillers','bigger lips','fuller lips','thin lips','plump lips','lip flip','lip injections','فيلر شفايف','تكبير الشفايف','تكبير الشفاه','نفخ الشفايف','گەورەکردنی لێو','پڕکردنەوەی لێو'],
-  dark_circles:['dark circles','under eye circles','under-eye circles','eye bags','puffy eyes','tired eyes','hollow eyes','tear trough','هالات سوداء','هالات','انتفاخ العين','تحت العين','ڕەشی ژێر چاو','ژێر چاو','ئاوسانی چاو'],
-  redness_sensitivity:['redness','red skin','rosacea','sensitive skin','irritated skin','irritation','flushing','احمرار','حساسية البشرة','بشرة حساسة','وردية','سووربوونەوە','پێستی هەستیار','هەستیاری پێست'],
-  skin_lesions:['mole','moles','skin tag','skin tags','warts','wart','growths','شامة','شامات','زوائد جلدية','ثؤلول','ثآليل','خاڵی پێست','لابردنی خاڵ','زیادەی پێست','باڵووک'],
-  makeup:['makeup','make up','make-up','glam','bridal makeup','مكياج','ميكب','ميك اب','مکیاج','مەیکئەپ','مەکیاج'],
-  body_contouring:['double chin','غبغب','الذقن المزدوج','چەناگەی دووجار','body contouring','body sculpting','stubborn fat','belly fat','love handles','fat on my','cellulite','tummy fat','slim my','نحت الجسم','دهون عنيدة','دهون البطن','سيلوليت','کەمکردنەوەی چەوری','چەوری سک','سیلولایت'],
-  body_composition:['body composition','body fat percentage','muscle mass','fat percentage','نسبة الدهون','الكتلة العضلية','تحليل الجسم','ڕێژەی چەوری','ماسولکە'],
-  weight_management:['lose weight','losing weight','weight loss','loose weight','weight management','overweight','slimming','diet','get slimmer','انقاص الوزن','إنقاص الوزن','نزول الوزن','خسارة الوزن','تنحيف','رجيم','زيادة الوزن','کێش دابەزاندن','دابەزاندنی کێش','کەمکردنەوەی کێش','کێشم دابەزێت','کێشم کەم','کێش کەمکردنەوە','کێشی زیادە','قەڵەوی','لاوازبوون'],
-  fitness_strength:['fitness','get fit','strength','stronger','tone up','toning','core strength','posture','workout','exercise','pilates','لياقة','تمارين','قوة','بيلاتس','تەندروستی جەستە','وەرزش','بەهێزبوون','پیلاتیس'],
-  flexibility_mobility:['flexibility','flexible','mobility','stiff','stiffness','stretching','yoga','مرونة','تمدد','يوغا','نەرمی جەستە','نەرمبوون','یۆگا'],
-  fluid_retention:['water retention','fluid retention','bloating','bloated','swelling','swollen','swollen legs','heavy legs','puffiness','lymphatic','احتباس السوائل','انتفاخ','تورم','ئاوسان','هەڵئاوسان','کۆبوونەوەی ئاو'],
-  stretch_marks:['stretch marks','stretch mark','stretchmarks','striae','تشققات','علامات التمدد','خطوط التمدد','هێڵی کشان','هێڵەکانی کشان','ستریچ مارک','درزی پێست'],
-  excess_sweating:['sweating','sweat','sweaty','hyperhidrosis','sweaty palms','underarm sweat','تعرق','التعرق','عرق','ئارەقکردنەوە','ئارەق'],
-  tanning:['tan','tanning','spray tan','bronze','bronzed','sun kissed','تان','تسمير','برونزاژ','بڕۆنز','ئەسمەرکردن'],
-  hair_removal:['hair removal','laser','remove hair','unwanted hair','laser hair','body hair','facial hair','leg hair','arm hair','underarm hair','chest hair','back hair','bikini','moustache','mustache','shaving','waxing','ازالة الشعر','إزالة الشعر','الشعر الزائد','ليزر','شعر الجسم','شعر الوجه','شعر الساقين','لابردنی موو','مووی زیادە','موو لابردن','لەیزەر','مووی جەستە','مووی دەموچاو'],
-  hair_loss:['hair loss','losing hair','hair falling','hair is falling','falling out','thinning hair','hair thinning','bald','balding','receding','alopecia','hair fall','تساقط الشعر','تساقط','صلع','خفة الشعر','فراغات','وەرینی قژ','قژ وەرین','قژم دەوەرێت','دەوەرێت','کەچەڵی','تەنکبوونی قژ'],
-  hair_care:['dry hair','damaged hair','frizzy hair','frizz','split ends','hair treatment','hair mask','brittle hair','keratin','hair botox','شعر جاف','شعر تالف','تقصف','هيشان','كيراتين','بوتكس الشعر','قژی وشک','قژی زیانلێکەوتوو','کێراتین','بۆتۆکسی قژ'],
-  hair_styling:['blow dry','blowdry','blow-dry','haircut','hair cut','hairstyle','hair style','updo','curls','waves','wavy','styling','سشوار','قص الشعر','تسريحة','ويفي','سێشوار','بڕینی قژ','قژ بڕین','ستایلی قژ'],
-  hair_colour:['hair colour','hair color','dye my hair','highlights','balayage','ombre','roots','root colour','root color','grey hair','gray hair','color my hair','colour my hair','dye','hair dye','صبغة','صبغ الشعر','هايلايت','صبغ','شيب','ڕەنگی قژ','بۆیەی قژ','ڕەنگکردن','هایلایت','سپیبوونی قژ'],
-  lashes_brows:['lashes','eyelashes','eyelash','eyelash extensions','lash','lash extensions','eyelash extension','lash lift','brows','eyebrows','brow lift','brow tint','رموش','حواجب','رفع الرموش','برژانگ','برۆ','برژانگەکان'],
-  nail_care:['nails','nail','manicure','pedicure','gel nails','gel manicure','gel polish','acrylic','nail art','أظافر','اظافر','مناكير','مانيكير','باديكير','بديكير','جل','نینۆک','مانیکیور','پێدیکیور','نینۆکەکان'],
-  energy_fatigue:['tired','tiredness','fatigue','fatigued','exhausted','no energy','low energy','energy','burnt out','burned out','تعب','تعبان','ارهاق','إرهاق','خمول','طاقة','ماندوو','ماندوویی','هیلاکی','بێ وزە','وزە'],
-  body_hydration:['dehydrated body','hydration drip','rehydrate','hangover','need fluids','جفاف الجسم','ترطيب الجسم','وشکبوونی جەستە','ئاوی جەستە'],
-  relaxation:['relax','relaxing','relaxation','stress','stressed','massage','tension','unwind','pamper','sore muscles','back pain','neck pain','استرخاء','توتر','ضغط','مساج','تدليك','آلام الظهر','پشوو','پشوودان','فشار','مەساج','ئازاری پشت','گرژی'],
-  healthy_aging:['anti aging','anti-aging','antiaging','ageing','aging','longevity','healthy aging','look younger','مكافحة الشيخوخة','الشيخوخة','شباب','دژە پیری','پیری','گەنجبوونەوە'],
-  nutritional_support:['vitamins','vitamin','vitamin d','deficiency','supplements','nutrients','immunity','immune','فيتامين','فيتامينات','نقص','مناعة','ڤیتامین','کەمی ڤیتامین','بەرگری'],
-  migraine:['migraine','migraines','headaches','headache','صداع نصفي','شقيقة','صداع','شەقیقە','سەرئێشە','ئازاری سەر'],
-  teeth_grinding:['teeth grinding','grinding teeth','grind my teeth','bruxism','clenching','jaw clenching','صرير الأسنان','طحن الاسنان','طحن الأسنان','شد الفك','چیرکردنەوەی ددان','قرچاندنی ددان','ددان چیرکردن'],
-  intimate_wellness:['intimate','vaginal','vagina','feminine','intimate area','incontinence','after birth','postpartum','pink peel','المنطقة الحساسة','مهبل','نسائية','تضييق','ناوچەی هەستیار','ئافرەتان','دوای منداڵبوون']
-};
-// "Dry" alone doesn't say where → ask, or decide by the area.
-const TAG_DRY=['dry','dryness','dehydrated','flaky','جاف','جافة','جفاف','ناشف','ناشفة','وشک','وشکه','وشکی','وشکبوون'];
-// Body areas a client can name → which tag-sheet areas (and, for a finer place, which words in the NAME).
-const TAG_AREA_LEX={
-  face:{words:['face','facial','skin','cheeks','forehead','وجه','الوجه','بشرة','بشرتي','دەموچاو','ڕوو','پێست','پێستم'],areas:['face','face / neck','face + neck','face + body','chin','jaw']},
-  eyes:{words:['eyes','eye','under eye','under-eye','undereye','عيون','عين','تحت العين','چاو','ژێر چاو'],areas:['under_eye / eyes'],alt:/under[- ]?eye|\beyes?\b/i},
-  jaw:{words:['jaw','jawline','jaw line','فك','الفك','شەویلگە'],areas:['face','jaw','chin','face / neck','face + neck'],name:/masseter|\bjaw/i},
-  upperlip:{words:['mustache','moustache','upper lip','شارب','الشارب','سمێڵ'],areas:['face','face / neck','face + neck','lips'],name:/mustache|moustache|upper lip/i},
-  lashext:{words:['extension','extensions','تركيب رموش','رموش صناعية'],areas:['lashes_brows'],name:/\bset\b/i},
-  lips:{words:['lips','lip','شفايف','شفاه','شفه','لێو','لێوم'],areas:['lips']},
-  hands:{words:['hands','hand','fingers','palms','يدين','ايدي','أيدي','يد','کف','دەست','دەستم','دەستەکانم'],areas:['hands','nails']},
-  feet:{words:['feet','foot','heels','toes','قدم','قدمين','رجلين','کعب','پێ','پێیەکانم','پاژنە'],areas:['feet','nails']},
-  hair:{words:['hair','scalp','شعر','شعري','فروة الرأس','قژ','قژم','پێستی سەر'],areas:['hair / scalp','head']},
-  body:{words:['body','جسم','الجسم','جسمي','جەستە','لەش'],areas:['body','whole body','face + body','back','buttocks','underarms']},
-  fullbody:{words:['full body','whole body','entire body','كامل الجسم','الجسم كامل','هەموو جەستە'],areas:['body','whole body','face + body'],name:/full body|whole body/i},
-  neck:{words:['neck','رقبة','الرقبة','مل'],areas:['face / neck','face + neck'],name:/neck/i},
-  legs:{words:['leg','legs','thighs','thigh','calves','ساق','ساقين','الساقين','رجل','فخذ','قاچ','ڕان'],areas:['body','whole body','face + body'],name:/\bleg/i},
-  arms:{words:['arm','arms','forearm','ذراع','ذراعين','يدين كاملة','باسک','باڵ'],areas:['body','whole body','face + body'],name:/\barms?\b/i},
-  back:{words:['back','ظهر','الظهر','پشت'],areas:['body','whole body','back','face + body'],name:/\bback\b(?! neck)/i},
-  chest:{words:['chest','صدر','الصدر','سنگ'],areas:['body','whole body','face + body'],name:/chest/i},
-  bikini:{words:['bikini','بكيني','بیکینی'],areas:['body'],name:/bikini/i},
-  stomach:{words:['stomach','belly','tummy','abdomen','بطن','البطن','کرش','سک','زگ'],areas:['body','whole body'],name:/stomach|belly|body 1 area|abdom/i},
-  underarms:{words:['underarm','underarms','armpit','armpits','under arms','إبط','ابط','الابط','بن باڵ','بنباڵ'],areas:['underarms','body'],name:/under ?arm/i},
-  chin:{words:['chin','ذقن','الذقن','چەناگە'],areas:['face / neck','chin','face'],name:/chin/i},
-  intimate:{words:['intimate','bikini line inside','المنطقة الحساسة','ناوچەی هەستیار'],areas:['intimate']}
-};
-// "Something for my face" — a place but no wish: ask what they'd like.
-const TAG_GENERIC=/(^| )(something|anything|treatments?|recommend|suggest|improve|fix|problem|issues?|شی|شیء|علاج|مشکله|مشاکل|شتیک|چارهسهر|کیشه)( |$)/;
-// Cycle / hormone questions → suggest the hormone blood test first.
-const TAG_CYCLE=['period','periods','cycle','hormones','hormonal','pcos','دورة','الدورة','هرمونات','هرموني','سووڕی مانگانە','هۆرمۆن','عادەی مانگانە'];
-
 const TAG_T={
   en:{askArea:'Is that your face, body, hair, lips or hands?',askConcern:'What would you like help with — for example acne, dryness, wrinkles, dark spots, hair loss or relaxation?',
       main:'Recommended for you',also:'Also helps',first:'A good first step',consult:'Needs a consultation first',
       consultLine:'We offer {names}. Our doctor needs to see you first, so this is booked as a consultation.',bookConsult:'Book a consultation',
       packages:'session packages available',none:'I couldn\'t find a treatment for that in our menu. Our team will gladly help you directly:',tap:'Tap any treatment to see details and book.',
       leadOne:'Here is what we offer for {c}:',leadMany:'Here is what we offer:',
+      askWhich:'Which one would you like?',askAreaQ:'Which area?',consultAsk:'Our team will gladly help you choose. You can book a free consultation, or pick a topic:',
       tapProd:'Tap any product to see details.',shopMore:'…and {n} more — see all in the Shop',happening:'Also happening',dealsLead:'Here are our current offers:',
       more:'more options available',shop:'From the shop',offers:'Offers',priceLead:'{name} is {price} at {brand}.',priceList:'Here are the prices:',
       clarify:'I\'m not sure I understood. Could you tell me the treatment name, or what you\'d like to improve (for example acne, dry skin or hair removal)? Or message our team:',
@@ -11045,6 +10968,7 @@ const TAG_T={
       consultLine:'نقدّم {names}. يجب أن يراك الطبيب أولاً، لذلك يُحجز كاستشارة.',bookConsult:'احجز استشارة',
       packages:'تتوفر باقات جلسات',none:'لم أجد علاجاً لذلك في قائمتنا. يسعد فريقنا بمساعدتك مباشرة:',tap:'اضغط على أي علاج لرؤية التفاصيل والحجز.',
       leadOne:'هذا ما نقدّمه:',leadMany:'هذا ما نقدّمه:',
+      askWhich:'أيّ واحد تودين؟',askAreaQ:'أي منطقة؟',consultAsk:'يسعد فريقنا بمساعدتك في الاختيار. يمكنك حجز استشارة أو اختيار موضوع:',
       tapProd:'اضغط على أي منتج لرؤية التفاصيل.',shopMore:'…و{n} أخرى — شاهدي الكل في المتجر',happening:'فعاليات قادمة',dealsLead:'هذه عروضنا الحالية:',
       more:'تتوفر خيارات أخرى',shop:'من المتجر',offers:'العروض',priceLead:'سعر {name} هو {price} في {brand}.',priceList:'هذه الأسعار:',
       clarify:'لم أفهم تماماً. هل يمكنك كتابة اسم العلاج، أو ما الذي تودين تحسينه (مثلاً حب الشباب، جفاف البشرة أو إزالة الشعر)؟ أو راسلي فريقنا:',
@@ -11055,6 +10979,7 @@ const TAG_T={
       consultLine:'ئێمە {names} پێشکەش دەکەین. پێویستە سەرەتا دکتۆر بتبینێت، بۆیە وەک ڕاوێژ حجز دەکرێت.',bookConsult:'حجزی ڕاوێژ',
       packages:'پاکێجی چەند دانیشتن هەیە',none:'لە لیستەکەماندا چارەسەرێکم بۆ ئەوە نەدۆزییەوە. تیمەکەمان بە خۆشحاڵییەوە ڕاستەوخۆ یارمەتیت دەدات:',tap:'کرتە لە هەر چارەسەرێک بکە بۆ وردەکاری و حجزکردن.',
       leadOne:'ئەمە ئەوەیە کە پێشکەشی دەکەین:',leadMany:'ئەمە ئەوەیە کە پێشکەشی دەکەین:',
+      askWhich:'کامیانت دەوێت؟',askAreaQ:'کام ناوچە؟',consultAsk:'تیمەکەمان بە خۆشحاڵییەوە یارمەتیت دەدات. دەتوانیت ڕاوێژ حجز بکەیت یان بابەتێک هەڵبژێریت:',
       tapProd:'کرتە لە هەر بەرهەمێک بکە بۆ بینینی وردەکاری.',shopMore:'…و {n}ی تر — هەمووی لە فرۆشگا ببینە',happening:'هەروەها ڕوودەدات',dealsLead:'ئەمە ئۆفەرەکانی ئێستامانە:',
       more:'بژاردەی تریش هەیە',shop:'لە فرۆشگاکە',offers:'ئۆفەرەکان',priceLead:'نرخی {name} {price}ە لە {brand}.',priceList:'ئەمە نرخەکانە:',
       clarify:'باش تێنەگەیشتم. دەتوانیت ناوی چارەسەرەکە بنووسیت، یان چیت دەوێت باشتر بێت (بۆ نموونە زیپکە، وشکی پێست یان لابردنی موو)؟ یان نامە بۆ تیمەکەمان بنێرە:',
@@ -11063,61 +10988,635 @@ const TAG_T={
 };
 const TAG_LABEL={skin_hydration:'dry or dehydrated skin',active_acne:'acne',acne_scars:'acne scars',post_acne_marks:'acne marks',pigmentation:'pigmentation and dark spots',wrinkles:'wrinkles',fine_lines:'fine lines',skin_laxity:'sagging skin',skin_texture:'skin texture',pores:'pores',sun_damage:'sun damage',dull_skin:'dull skin',oily_skin:'oily skin',volume_loss:'volume loss',facial_contouring:'facial contouring',lip_enhancement:'lips',dark_circles:'dark circles',redness_sensitivity:'redness and sensitive skin',skin_lesions:'moles and skin tags',makeup:'makeup',body_contouring:'body contouring',body_composition:'body composition',weight_management:'weight management',fitness_strength:'fitness and strength',flexibility_mobility:'flexibility',fluid_retention:'fluid retention',stretch_marks:'stretch marks',excess_sweating:'excess sweating',tanning:'tanning',hair_removal:'hair removal',hair_loss:'hair loss',hair_care:'hair care',hair_styling:'hair styling',hair_colour:'hair colour',lashes_brows:'lashes and brows',nail_care:'nails',energy_fatigue:'energy and fatigue',body_hydration:'hydration',relaxation:'relaxation',healthy_aging:'healthy ageing',nutritional_support:'vitamins',migraine:'migraines',teeth_grinding:'teeth grinding',intimate_wellness:'intimate wellness'};
 
-// Find phrases in the message; longer first, no word used twice.
-function tagMatch(norm,dict){
-  const text=' '+norm+' ';
-  const hits=[];
-  Object.keys(dict).forEach(key=>{
-    (dict[key].words||dict[key]).forEach(p=>{
-      const np=aiNorm(p); if(!np) return;
-      const latin=/^[a-z0-9' -]+$/.test(np);
-      let re;
-      if(latin) re=new RegExp('(^|[^a-z0-9])('+np.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'[ -]?')+")(s|es|ed|ing|y)?(?=[^a-z0-9]|$)",'g');
-      // Arabic/Kurdish: whole words, allowing common prefixes (و ب ل ف ال) and endings (م ت ی ه ها ەکان…).
-      else re=new RegExp('(^|\\s)((?:و|ب|ل|ف|ال|وال|بال|لل)?'+np.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:[هی]?(?:کان|که)?(?:م|ت|ی|ش|مان|تان|یان|ها|کم|نا)?|ات|ین|ون|ان|ه))(?=\\s|$)','g');
-      let m; while((m=re.exec(text))){ const st=m.index+m[1].length; const len=m[0].length-m[1].length; hits.push({key,st,en:st+len,len}); if(!m[0].length) re.lastIndex++; }
-    });
-  });
-  hits.sort((a,b)=>b.len-a.len||a.st-b.st);
-  const used=[], keys=[];
-  // The same words listed under two concerns ("double chin") count for both.
-  hits.forEach(h=>{ if(used.some(u=>h.st<u.en&&u.st<h.en&&!(u.st===h.st&&u.en===h.en))) return; used.push(h); if(!keys.includes(h.key)) keys.push(h.key); });
-  return {keys,used};
-}
-function tagParse(raw){
-  const norm=aiNorm(typeof latinDigits==='function'?latinDigits(raw):raw);
-  const c=tagMatch(norm,TAG_LEX);
-  // Area words that are part of a concern phrase ("leg hair", "dry skin") still count as areas.
-  const a=tagMatch(norm,TAG_AREA_LEX);
-  const dry=tagMatch(norm,{dry:TAG_DRY}).keys.length>0;
-  const cycle=tagMatch(norm,{cycle:TAG_CYCLE}).keys.length>0;
-  let concerns=c.keys.slice(), areas=a.keys.slice();
-  if(concerns.length>1 && concerns.includes('hair_removal') && c.used.filter(u=>u.key==='hair_removal').every(u=>/^(lasers?|ليزر|لیزر|لەیزەر|لهیزهر)$/.test(norm.slice(u.st-1,u.en-1).trim()))) concerns=concerns.filter(k=>k!=='hair_removal');
-  // "dry" + where → the right concern; "dry" alone → ask where.
-  let needArea=false;
-  if(dry && !concerns.some(k=>k==='skin_hydration'||k==='hair_care'||k==='body_hydration')){
-    if(areas.includes('hair')) concerns.unshift('hair_care');
-    else if(areas.length) concerns.unshift('skin_hydration');
-    else needArea=true;
+/* ======================= Chatbot understanding: the phrase list =======================
+   chatbot_phrase_list.csv (in the dolce-app folder) is the ONLY place that says which words
+   mean what. It is copied into BOT_CSV below by tools/embed_phrases.py — edit the CSV, run
+   the script, never add words here in the code.
+   Columns: Type, Key, Bot action, Phrases (separated by |).
+   Types: concern · area · service word (typed alone) · intent · vague (ask with chips) ·
+          boost (phrases that put one treatment first) · extra words (only shown when asked) ·
+          area default (body parts only used when named) · chips (follow-up options) · ignore. */
+const BOT_CSV=/*BOT_CSV_START*/`Type,Key,Bot action,Phrases (separated by |)
+concern,active_acne,show,acne | acnes | akne | ance | pimples | pimple | pimply | breakouts | breakout | breaking out | break outs | keep breaking out | zits | zit | whiteheads | cystic acne | hormonal acne | acne prone | acne prone skin | spots on my face | bumps on my face | back acne | bacne | acne on my back | pimples on my back | butt acne | pimples on my butt | acne on my chest | red pimples | teenage acne | my skin breaks out | حب الشباب | حبوب | حبوب الوجه | بثور | رؤوس سوداء | زیپکه | زیپکەی | زیپکە | پرزە | دەنکە
+concern,acne_scars,show,acne scars | acne scar | acne scarring | scars from acne | scars from pimples | pimple scars | pitted scars | ice pick scars | boxcar scars | rolling scars | holes in my face | holes in my skin | holes from acne | craters | pock marks | pockmarks | deep scars | scarring | scars | scar | old scars | surgery scar | ندبات | ندبه | آثار عميقة | حفر حب الشباب | حفر | جێ زیپکە | شوێنەواری زیپکە | برین | جێ برین | کونکونی پێست | holes in my face from acne
+concern,post_acne_marks,show,acne marks | acne spots left | marks from acne | marks from pimples | pimple marks | red marks | red marks from acne | dark marks from acne | brown marks from acne | post acne | post acne marks | post inflammatory | pih | marks left after pimples | آثار حب الشباب | اثار حب الشباب | بقع حب الشباب | پەڵەی زیپکە | شوێنی زیپکە
+concern,oily_skin,show,oily skin | oily face | oily | greasy skin | greasy face | shiny face | shiny skin | too much oil | oily t zone | t zone | my face gets oily | combination skin | بشرة دهنية | دهون الوجه | لمعان | پێستی چەور | چەوری پێست | greasy
+concern,pores,show,pores | big pores | large pores | open pores | enlarged pores | visible pores | clogged pores | blackheads | black heads | blackhead | congested skin | deep clean | deep cleansing | مسام | المسام | مسامات | کونیله | کونیلەکان | کونەکانی پێست
+concern,skin_hydration,show,dry skin | dehydrated skin | dry face | my skin is dry | my face is dry | flaky skin | flaky | peeling skin | skin feels tight | tight dry skin | dryness | rough dry skin | needs moisture | moisturize | moisturise | hydrate my skin | skin hydration | hydrating facial | thirsty skin | dry hands | cracked hands | dry feet | cracked heels | dry cracked feet | dry lips | chapped lips | dull dry skin | بشرة جافة | جفاف البشرة | ترطيب البشرة | ترطيب | پێستی وشک | وشکی پێست | شێداری پێست | شێدارکردنەوە | بشرتي جافة | شفايف جافة | شفاه جافة | ايدي جافة | يدين جافة | قدمين جافة | پێستم وشکە | لێوی وشک | لێوم وشکە | دەستی وشک | دەستم وشکە
+concern,body_hydration,show,dehydrated | i feel dehydrated | feeling dehydrated | rehydrate | need hydration | hydration drip | hangover | hungover | after a night out | drank too much | body hydration | جفاف الجسم | ترطيب الجسم | وشکبوونی جەستە | ئاوی جەستە
+concern,dull_skin,show,dull skin | dull | dull face | tired looking skin | tired skin | no glow | lost my glow | glow | glowing skin | glowy skin | radiant skin | radiance | brighten | brighter skin | brightening | lifeless skin | glass skin | fresh skin | refresh my skin | skin looks grey | skin looks gray | بشرة باهتة | بهتان | نضارة | اشراقة | إشراقة | تفتيح | پێستی بێڕۆح | بێ ڕۆح | درەوشانەوە | گەشاوەیی | ڕووناککردنەوە
+concern,pigmentation,show,dark spots | dark spot | pigmentation | hyperpigmentation | hyper pigmentation | melasma | age spots | brown spots | brown patches | dark patches | uneven skin tone | uneven tone | discoloration | discolouration | freckles | dark skin patches | spots on my face that are dark | whitening | lighten my skin | skin lightening | تصبغات | تصبغ | كلف | بقع داكنة | بقع | نمش | توحيد لون البشرة | پەڵە | پەڵەی ڕەش | پەڵەی قاوەیی | ڕەنگی ناڕێک | میلاسما | کەلەف | sun spots | sunspots | dark spots on my face
+concern,sun_damage,show,sun damage | sun damaged | sunburn | sun burn | sun spots | sunspots | damage from the sun | too much sun | أضرار الشمس | اضرار الشمس | حروق الشمس | تضرر من الشمس | زیانی خۆر | سووتانی خۆر
+concern,redness_sensitivity,show,redness | red skin | red face | red cheeks | rosacea | sensitive skin | sensitive | irritated skin | irritation | skin gets red | flushing | flushed | reactive skin | broken capillaries | احمرار | حساسية البشرة | بشرة حساسة | وردية | سووربوونەوە | پێستی هەستیار | هەستیاری پێست | face is red | face is always red | my face is red | skin is red
+concern,wrinkles,show,wrinkles | wrinkle | wrinkly | forehead lines | forehead wrinkles | frown lines | 11 lines | eleven lines | crows feet | crow's feet | lines around my eyes | deep lines | expression lines | laugh lines | smile lines | lines on my forehead | anti aging | anti-aging | antiaging | look older | look old | aging skin | ageing | look younger | younger looking | botox for wrinkles | تجاعيد | تجعيد | خطوط الجبهة | خطوط الضحك | لۆچ | لۆچی | چرچ | چرچی | هێڵی ناوچەوان
+concern,fine_lines,show,fine lines | fine line | small lines | thin lines | lines under my eyes | under eye lines | under eye wrinkles | crepey skin | crepey under eyes | early wrinkles | خطوط رفيعة | خطوط دقيقة | هێڵی ورد | هێڵە وردەکان
+concern,skin_laxity,show,sagging | saggy | saggy skin | sagging skin | loose skin | skin tightening | tighten my skin | tighten | tightening | firm | firmer skin | firmness | lost firmness | elasticity | lost elasticity | lift | lifting | face lift | facelift | lift my face | non surgical facelift | jowls | droopy face | droopy skin | drooping | turkey neck | neck sagging | saggy neck | loose neck skin | collagen | ترهل | شد الوجه | شد البشرة | رفع الوجه | شل بوون | شلبوونی پێست | داکەوتن | توندکردنەوەی پێست
+concern,volume_loss,show,volume loss | lost volume | hollow cheeks | sunken cheeks | sunken face | thin face | face looks thin | flat cheeks | cheek filler | cheek fillers | chin filler | jawline filler | filler for cheeks | hollow temples | temple filler | plump my face | restore volume | more volume | fillers | filler | فقدان الحجم | امتلاء | فلر | فيلر | خدود | ڤۆلیوم | فیلەر | پڕکردنەوە
+concern,facial_contouring,show,jawline | sharper jawline | defined jawline | jaw slimming | slim face | slimmer face | face slimming | v shape | v-shape face | square jaw | wide jaw | masseter | gummy smile | gums show when i smile | bunny lines | nose lines | fox eye | fox eyes | cat eye | lift my eyebrows | nose lift | nose tip | droopy nose tip | sad smile | downturned mouth | mouth corners | dimple chin | chin dimples | orange peel chin | contour my face | contouring | نحت الوجه | خط الفك | الذقن المزدوج | غبغب | عظام الخد | شێوەی دەموچاو | چەناگەی دووجار | هێڵی شەویلگە
+concern,lip_enhancement,show,bigger lips | fuller lips | lip filler | lip fillers | lips filler | plump lips | plumper lips | thin lips | lip flip | baby lips | lip augmentation | lip injections | lips | فيلر شفايف | تكبير الشفايف | تكبير الشفاه | نفخ الشفايف | گەورەکردنی لێو | پڕکردنەوەی لێو
+concern,dark_circles,show,dark circles | dark circle | under eye circles | black circles | dark under eyes | eye bags | bags under my eyes | puffy eyes | tired eyes | hollow under eyes | under eye hollows | tear trough | tear troughs | sunken eyes | under eye | هالات سوداء | هالات | انتفاخ العين | تحت العين | ڕەشی ژێر چاو | ژێر چاو | ئاوسانی چاو
+concern,skin_texture,show,rough skin | rough texture | uneven texture | bumpy skin | skin texture | texture | smooth skin | smoother skin | exfoliate | exfoliation | scrub | body scrub | dead skin | strawberry legs | keratosis pilaris | chicken skin | ملمس البشرة | خشونة | نعومة البشرة | زبری پێست | نەرمی پێست
+concern,skin_lesions,show,moles | mole | mole removal | remove a mole | remove moles | skin tags | skin tag | warts | wart | growth on my skin | شامة | شامات | زوائد جلدية | ثؤلول | ثآليل | خاڵی پێست | لابردنی خاڵ | زیادەی پێست | باڵووک
+concern,stretch_marks,show,stretch marks | stretch mark | stretchmarks | striae | marks after pregnancy | pregnancy marks | marks on my stomach | white lines on my skin | تشققات | علامات التمدد | خطوط التمدد | هێڵی کشان | هێڵەکانی کشان | ستریچ مارک | درزی پێست
+concern,body_contouring,show,stubborn fat | fat | belly fat | tummy fat | stomach fat | love handles | muffin top | double chin | chin fat | fat under my chin | fat dissolving | fat dissolve | dissolve fat | fat injection | lemon bottle | reduce fat | arm fat | thigh fat | back fat | bra fat | slim my body | body contouring | sculpt my body | cellulite | غبغب | الذقن المزدوج | چەناگەی دووجار | نحت الجسم | دهون عنيدة | دهون البطن | سيلوليت | کەمکردنەوەی چەوری | چەوری سک | سیلولایت
+concern,body_composition,show,body fat percentage | body composition | muscle mass | body analysis | body scan | inbody | visbody | measure my body | how much fat do i have | نسبة الدهون | الكتلة العضلية | تحليل الجسم | ڕێژەی چەوری | ماسولکە
+concern,weight_management,consult,lose weight | losing weight | weight loss | weightloss | loose weight | drop weight | overweight | obese | slimming injections | weight loss injections | weight loss pen | ozempic | mounjaro | wegovy | glp1 | glp-1 | retatrutide | appetite | cravings | diet help | انقاص الوزن | إنقاص الوزن | نزول الوزن | خسارة الوزن | تنحيف | رجيم | زيادة الوزن | کێش دابەزاندن | دابەزاندنی کێش | کەمکردنەوەی کێش | کێشم دابەزێت | کێشم کەم | کێش کەمکردنەوە | کێشی زیادە | قەڵەوی | لاوازبوون
+concern,fluid_retention,show,bloating | bloated | swelling | swollen | water retention | fluid retention | puffy body | swollen legs | heavy legs | lymphatic | lymphatic drainage | drainage massage | after lipo | post surgery swelling | after surgery | احتباس السوائل | انتفاخ | تورم | ئاوسان | هەڵئاوسان | کۆبوونەوەی ئاو
+concern,energy_fatigue,show,tired | so tired | always tired | exhausted | no energy | low energy | fatigue | fatigued | burnt out | burned out | burnout | need a boost | energy boost | boost my energy | sluggish | drained | jet lag | jetlag | worn out | energy | تعب | تعبان | ارهاق | إرهاق | خمول | طاقة | ماندوو | ماندوویی | هیلاکی | بێ وزە | وزە
+concern,nutritional_support,show,vitamin d | vit d | vitamin deficiency | low vitamins | vitamins | b12 | vitamin b12 | immunity | immune | immune boost | get sick a lot | always sick | weak immune system | فيتامين | فيتامينات | نقص | مناعة | ڤیتامین | کەمی ڤیتامین | بەرگری
+concern,healthy_aging,show,longevity | age well | healthy aging | healthy ageing | anti aging from inside | cellular health | nad | nad+ | مكافحة الشيخوخة | الشيخوخة | شباب | دژە پیری | پیری | گەنجبوونەوە
+concern,hair_loss,show,hair loss | losing hair | losing my hair | hair falling | hair falling out | hair is falling | hair fall | hairfall | thinning hair | hair thinning | thin hair | bald | balding | bald spot | bald spots | receding hairline | hairline | alopecia | hair shedding | shedding | hair regrowth | grow my hair | hair growth | hair density | more hair | تساقط الشعر | تساقط | صلع | خفة الشعر | فراغات | وەرینی قژ | قژ وەرین | قژم دەوەرێت | دەوەرێت | کەچەڵی | تەنکبوونی قژ
+concern,hair_care,show,damaged hair | damaged | dry hair | frizzy hair | frizzy | frizz | split ends | brittle hair | weak hair | dull hair | hair treatment | hair mask | hair botox | keratin | keratin treatment | smoothing | straighten my hair permanently | hair health | healthy hair | shiny hair | nourish my hair | hair care | bleached hair damage | شعر جاف | شعر تالف | تقصف | هيشان | كيراتين | بوتكس الشعر | قژی وشک | قژی زیانلێکەوتوو | کێراتین | بۆتۆکسی قژ | شعري جاف | قژم وشکە
+concern,hair_styling,show,blow dry | blowdry | blow-dry | blowout | blow out | haircut | hair cut | cut my hair | trim | trim my hair | styling | style my hair | hairstyle | hair style | curls | waves | wavy hair | wavy | updo | hair for a wedding | hair for an event | wash and blow dry | سشوار | قص الشعر | تسريحة | ويفي | سێشوار | بڕینی قژ | قژ بڕین | ستایلی قژ
+concern,hair_colour,show,hair color | hair colour | color my hair | colour my hair | dye | dye my hair | hair dye | highlights | lowlights | balayage | ombre | roots | root touch up | root color | grey hair | gray hair | white hairs | cover grey | color correction | remove hair dye | strip color | toner | rinsage | go blonde | blonde | صبغة | صبغ الشعر | هايلايت | صبغ | شيب | ڕەنگی قژ | بۆیەی قژ | ڕەنگکردن | هایلایت | سپیبوونی قژ
+concern,hair_removal,ask_area,hair removal | laser hair removal | laser hair | remove hair | remove my hair | get rid of hair | unwanted hair | body hair | hairy | too much hair | facial hair | mustache | moustache | upper lip hair | chin hair | hair on my chin | hair on my face | ingrown hairs | ingrown hair | razor bumps | tired of shaving | shaving | waxing | stop shaving | laser | ازالة الشعر | إزالة الشعر | الشعر الزائد | ليزر | شعر الجسم | شعر الوجه | شعر الساقين | لابردنی موو | مووی زیادە | موو لابردن | لەیزەر | مووی جەستە | مووی دەموچاو | armpit hair | underarm hair | leg hair | arm hair | back hair | chest hair | bikini hair | stomach hair
+concern,nail_care,show,nails | nail | manicure | mani | pedicure | pedi | mani pedi | mani-pedi | gel nails | gel polish | gel | shellac | nail extensions | extensions for nails | acrylics | acrylic nails | nail art | nail design | french nails | french tips | french manicure | chrome nails | ombre nails | broken nail | nail repair | fix my nail | remove gel | gel removal | ingrown toenail | toenails | feet care | foot care | my feet | pedicure for men | manicure for men | أظافر | اظافر | مناكير | مانيكير | باديكير | بديكير | جل | نینۆک | مانیکیور | پێدیکیور | نینۆکەکان
+concern,lashes_brows,show,lashes | eyelashes | eyelash | lash extensions | eyelash extensions | lash | lash lift | lash lifting | lash tint | volume lashes | mega volume | classic lashes | hybrid lashes | lash refill | refill my lashes | remove lashes | lash removal | brows | eyebrows | eyebrow | brow lift | brow lifting | brow lamination | laminated brows | brow tint | tint my brows | fuller brows | رموش | حواجب | رفع الرموش | برژانگ | برۆ | برژانگەکان | tint my eyebrows
+concern,makeup,show,makeup | make up | make-up | glam | full glam | soft glam | bridal makeup | engagement makeup | makeup for wedding | makeup for an event | party makeup | natural makeup | get my makeup done | مكياج | ميكب | ميك اب | مکیاج | مەیکئەپ | مەکیاج
+concern,relaxation,show,relax | relaxing | relaxation | massage | massages | stress | stressed | stressful | unwind | pamper | pamper myself | spa | spa day | me time | sore muscles | muscle pain | tight muscles | tension | back pain | neck pain | shoulder pain | deep tissue | hot stone | thai massage | swedish massage | shirodhara | can't sleep | cant sleep | trouble sleeping | need a break | استرخاء | توتر | ضغط | مساج | تدليك | آلام الظهر | پشوو | پشوودان | فشار | مەساج | ئازاری پشت | گرژی | burnt out | burned out | burnout
+concern,fitness_strength,show,pilates | reformer | reformer pilates | mat pilates | workout | work out | exercise | get fit | fitness | tone | tone my body | toned | strength | stronger | core strength | get in shape | gym | build muscle | private class | duet class | لياقة | تمارين | قوة | بيلاتس | تەندروستی جەستە | وەرزش | بەهێزبوون | پیلاتیس
+concern,flexibility_mobility,show,yoga | flexibility | flexible | stretching | stretch | mobility | stiff | stiffness | stiff back | posture | bad posture | balance | breathing | mindfulness | meditation | مرونة | تمدد | يوغا | نەرمی جەستە | نەرمبوون | یۆگا
+concern,intimate_wellness,show,vaginal rejuvenation | vaginal tightening | vaginal laxity | intimate area | intimate | intimate whitening | dark intimate area | pink peel | feminine | after giving birth | after childbirth | bladder leaks | leaking when i laugh | incontinence | votiva | المنطقة الحساسة | مهبل | نسائية | تضييق | ناوچەی هەستیار | ئافرەتان | دوای منداڵبوون
+concern,tanning,show,tan | tanning | spray tan | spraytan | fake tan | bronze | bronzed | get a tan | sun kissed | vacation glow | tanned skin | تان | تسمير | برونزاژ | بڕۆنز | ئەسمەرکردن
+concern,excess_sweating,show,sweating | sweat | sweaty | sweat a lot | too much sweat | excessive sweating | sweaty hands | sweaty palms | sweaty underarms | sweaty armpits | armpit sweat | hyperhidrosis | تعرق | التعرق | عرق | ئارەقکردنەوە | ئارەق
+concern,migraine,consult,migraine | migraines | headaches | headache | chronic headaches | صداع نصفي | شقيقة | صداع | شەقیقە | سەرئێشە | ئازاری سەر
+concern,teeth_grinding,consult,teeth grinding | grind my teeth | grinding teeth | bruxism | jaw clenching | clench my jaw | clenching | jaw pain | tmj | صرير الأسنان | طحن الاسنان | طحن الأسنان | شد الفك | چیرکردنەوەی ددان | قرچاندنی ددان | ددان چیرکردن
+area,face,filter,face | facial | my face | cheeks | cheek | forehead | nose | temples | وجه | الوجه | بشرة | بشرتي | دەموچاو | ڕوو | پێست | پێستم | شارب | الشارب | سمێڵ | upper lip | skin | mustache | moustache
+area,under_eye / eyes,filter,under eye | under eyes | under my eyes | eyes | eye area | around my eyes | عيون | عين | تحت العين | چاو | ژێر چاو | crows feet | crow's feet
+area,lips,filter,lips | lip | mouth | upper lip | شفايف | شفاه | شفه | لێو | لێوم
+area,chin / jaw,filter,chin | jaw | jawline | فك | الفك | شەویلگە | ذقن | الذقن | چەناگە
+area,neck,filter,neck | front neck | back of neck | back neck | رقبة | الرقبة | مل
+area,body,filter,body | whole body | full body | entire body | جسم | الجسم | جسمي | جەستە | لەش | كامل الجسم | الجسم كامل | هەموو جەستە | love handles | muffin top
+area,arms,filter,arms | arm | half arm | full arm | forearms | ذراع | ذراعين | يدين كاملة | باسک | باڵ
+area,underarms,filter,underarms | underarm | under arms | armpits | armpit | under arm | إبط | ابط | الابط | بن باڵ | بنباڵ | under my arms
+area,legs,filter,legs | leg | half leg | full leg | thighs | thigh | calves | knees | ساق | ساقين | الساقين | رجل | فخذ | قاچ | ڕان
+area,bikini,filter,bikini | bikini line | brazilian | full bikini | half bikini | بكيني | بیکینی
+area,stomach,filter,stomach | belly | tummy | abdomen | abs | بطن | البطن | کرش | سک | زگ
+area,back,filter,back | my back | upper back | lower back | ظهر | الظهر | پشت | bacne
+area,chest,filter,chest | صدر | الصدر | سنگ
+area,shoulders,filter,shoulders | shoulder
+area,buttocks,filter,butt | buttocks | bum | booty | glutes
+area,hands,filter,hands | hand | palms | palm | fingers | يدين | ايدي | أيدي | يد | کف | دەست | دەستم | دەستەکانم
+area,feet,filter,feet | foot | toes | heels | قدم | قدمين | رجلين | کعب | پێ | پێیەکانم | پاژنە | toenail | toenails
+area,hair / scalp,filter,scalp | hair | شعر | شعري | فروة الرأس | قژ | قژم | پێستی سەر
+area,intimate,filter,intimate | vaginal | down there | private area | المنطقة الحساسة | ناوچەی هەستیار
+area,ears,filter,ears | ear
+service word (typed alone),botox,ask,botox | btx | allergan | otesaly | anti wrinkle injections
+service word (typed alone),filler,ask,filler | fillers | juvederm | teosyal | revanesse | dermal filler
+service word (typed alone),laser,ask_area,laser | lazer | lasser
+service word (typed alone),facial,ask,facial | facials | face treatment | skin treatment | clean my face | face cleaning
+service word (typed alone),massage,show,massage | massages | masage | massge
+service word (typed alone),iv_drip,ask,iv | iv drip | drip | drips | iv therapy | vitamin drip | booster shot | booster shots | shot
+service word (typed alone),skin_booster,ask,skin booster | skin boosters | profhilo | mesotherapy | meso | nctf | salmon dna | polynucleotides | exosomes | prp | vampire facial
+service word (typed alone),microneedling,show,dermapen | microneedling | micro needling | morpheus | morpheus8 | rf microneedling
+service word (typed alone),hifu,show,hifu | ultraformer | ultherapy
+service word (typed alone),peel,ask,peel | chemical peel | peeling
+service word (typed alone),hydrafacial,show,hydrafacial | hydra facial | hydro facial
+service word (typed alone),blood_test,assessment,blood test | blood work | bloodwork | check my vitamins | check my hormones | hormone test | lab test | hormones | irregular period | period problems | pcos
+service word (typed alone),pilates,ask,pilates | reformer | classes | class
+service word (typed alone),yoga,show,yoga
+service word (typed alone),nails,ask,nails | nail
+service word (typed alone),lashes,ask,lashes | lash
+service word (typed alone),hair_salon,ask,hair | salon | hairdresser
+intent,offers,offers,offers | offer | any offers | deals | deal | discount | discounts | promo | promotion | promotions | sale | on sale | special | specials | bundle | package deal | cheaper | coupon | december offers | خصم | عرض | عروض | تخفيض | تخفيضات | داشکاندن | ئۆفەر | ئۆفەرەکان
+intent,events,events,events | event | whats happening | what's happening | what's on | anything happening | workshops | this month | community | run club | pilates x padel | skin care day | فعاليات | فعالية | ئاهەنگ | چالاکی | چالاکییەکان
+intent,shop,shop,shop | products | product | buy | store | skincare products | creams | cream | serum | serums | sunscreen | spf | cleanser | moisturizer | shampoo | activewear | leggings | oura | منتج | منتجات | متجر | شراء | تبيعون | تبيعين | تبيع | بەرهەم | بەرهەمەکان | فرۆشگا | کڕین | دەفرۆشن | دەفرۆشیت | skincare | skin care | sell | do you sell | what do you sell | sports bra | bra | tops | clothes | clothing | yoga mat | deodorant | body lotion | makeup products | perfume
+intent,booking,booking_help,book | booking | appointment | reserve | schedule | available times | availability | حجز | احجز | موعد | حجزکردن | کات دیاری بکەم
+intent,price,price,price | prices | how much | cost | costs | price list | expensive | cheap | کم | بکم | سعر | اسعار | أسعار | بچند | بەچەند | چەندە | نرخ | نرخی
+intent,consultation,consult,consultation | consult | talk to someone | talk to a doctor | speak to the doctor | not sure what i need | what do you recommend for me | assessment | doctor | استشارة | طبيب | دكتور | ڕاوێژ | دکتۆر
+intent,greeting,greet,hi | hello | hey | salam | salaam | good morning | good evening | marhaba | مرحبا | مرحباً | هلا | السلام عليكم | سلام | سڵاو
+intent,thanks,thanks,thanks | thank you | thx | ty | appreciate it | شكرا | شكراً | مشكور | سوپاس | مەمنون | زۆر سوپاس
+intent,wedding_prep,wedding,wedding | wedding prep | bride | bridal | getting married | engagement | my wedding is coming | before my wedding | عرس | زفاف | عروس | بووک | زەماوەند | شایی
+intent,men,men_filter,for men | men | male | for my husband | for my boyfriend | guy | رجال | للرجال | رجل | پیاو | بۆ پیاوان
+vague (ask with chips),vague,ask_chips,skin | face | body | help | treatment | treatments | beauty | something | anything | i want to look better | look better | look good | improve my skin | fix my skin | fix my face | what do you have | what do you offer | services | what services | recommend | recommend something | i don't know | not sure | surprise me | self care
+vague (ask with chips),dry,ask_chips,dry | i'm dry | im dry | i am dry | so dry | feel dry | جاف | جافة | جفاف | ناشف | ناشفة | وشک | وشکه | وشکی | وشکبوون
+boost,Medical Pedicure,boost,ingrown toenail | ingrown toenails | ingrown nail
+boost,Keratin Smoothing Treatment,boost,frizzy | frizz | frizzy hair
+boost,Brow Tint,boost,tint my eyebrows | eyebrow tint | tint my brows
+boost,Full Hair Color,boost,dye my hair | hair dye | dye
+boost,Mustache Laser Hair Removal,boost,upper lip hair | upper lip | mustache | moustache | سمێڵ | شارب | الشارب
+boost,Nail Repair (Extra),boost,broken nail | nail repair | fix my nail
+boost,Masseter Botox,boost,jawline | sharper jawline | slimmer jawline | jaw slimming | slim jaw
+boost,Lash Lifting,boost,lash lift | lash lifting
+boost,Pink Peel Treatment,boost,intimate rejuvenation
+extra words,low_priority,only_if_asked,add on | add-on | extra | refill | extension removal | gel removal
+area default,only_when_named,skip_if_not_named,back | buttocks | intimate
+area default,name_check_off,tag_only,hair / scalp
+chips,default,chips,acne | dry skin | wrinkles | hair loss | laser hair removal | massage | nails | pilates
+chips,hair_removal_area,chips,Face | Underarms | Arms | Legs | Bikini | Full body
+chips,default_ar,chips,حب الشباب | بشرة جافة | تجاعيد | تساقط الشعر | ازالة الشعر | مساج | اظافر | بيلاتس
+chips,default_ku,chips,زیپکە | پێستی وشک | لۆچ | وەرینی قژ | لابردنی موو | مەساج | نینۆک | پیلاتیس
+chips,hair_removal_area_ar,chips,الوجه | الإبط | الذراعين | الساقين | البكيني | كامل الجسم
+chips,hair_removal_area_ku,chips,دەموچاو | بن باڵ | باسک | قاچ | بیکینی | هەموو جەستە
+ignore,stopwords,ignore,i | im | i'm | a | an | the | is | are | am | be | it | its | to | of | for | on | in | at | by | my | me | we | you | your | our | do | does | did | can | could | would | will | like | want | wanna | need | please | so | very | really | just | also | some | any | and | or | with | without | this | that | there | here | have | has | had | get | got | what | which | how | who | when | where | lately | tomorrow | today | everywhere | help | something | from | after | before | lot | always | next | month | week | trip | message | much | many
+`/*BOT_CSV_END*/;
+let BOT=null;
+function botCsvRows(text){
+  const rows=[]; let row=[], cell='', q=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(q){ if(ch==='"'){ if(text[i+1]==='"'){ cell+='"'; i++; } else q=false; } else cell+=ch; continue; }
+    if(ch==='"') q=true; else if(ch===','){ row.push(cell); cell=''; }
+    else if(ch==='\n'||ch==='\r'){ if(ch==='\r'&&text[i+1]==='\n') i++; row.push(cell); cell=''; if(row.some(c=>c.trim())) rows.push(row); row=[]; }
+    else cell+=ch;
   }
-  // Words used by a concern phrase ("acne", "hair loss"): they don't make a treatment NAME request on their own.
-  const cwords=new Set(c.used.flatMap(u=>nmWords(norm.slice(Math.max(0,u.st-1),u.en-1))));
-  return {norm,concerns,areas,dry,cycle,needArea,cwords};
+  row.push(cell); if(row.some(c=>c.trim())) rows.push(row);
+  return rows;
 }
+// One word as the matcher sees it: lower case, no punctuation, "men's" → "men".
+function botWord(w){ return String(w||'').replace(/'s$/,'').replace(/'/g,''); }
+function botToks(s){ return aiNorm(typeof latinDigits==='function'?latinDigits(s):s).split(' ').map(botWord).filter(Boolean); }
+const botLatin=w=>/^[a-z0-9]+$/.test(w);
+function botStem(w){ if(!botLatin(w)||w.length<4) return w; if(/ies$/.test(w)) return w.slice(0,-3)+'y'; if(/(ches|shes|sses|xes)$/.test(w)) return w.slice(0,-2); if(/[^s]s$/.test(w)) return w.slice(0,-1); return w; }
+function botLoad(){
+  if(BOT) return BOT;
+  const rows=botCsvRows(BOT_CSV).slice(1).map(r=>({type:String(r[0]||'').trim().toLowerCase(),key:String(r[1]||'').trim(),action:String(r[2]||'').trim().toLowerCase(),
+    phrases:String(r[3]||'').split('|').map(p=>p.trim()).filter(Boolean)}));
+  const mk=r=>({...r,ph:r.phrases.map(p=>({text:p,toks:botToks(p)})).filter(p=>p.toks.length)});
+  const of=t=>rows.filter(r=>r.type.startsWith(t)).map(mk);
+  const B={rows,concern:of('concern'),area:of('area').filter(r=>r.type==='area'),service:of('service'),intent:of('intent'),vague:of('vague'),
+    boost:of('boost'),chips:{},stop:new Set(),low:[],onlyNamed:[]};
+  rows.filter(r=>r.type==='chips').forEach(r=>{ B.chips[r.key]=r.phrases; });
+  rows.filter(r=>r.type==='ignore').forEach(r=>r.phrases.forEach(p=>botToks(p).forEach(w=>B.stop.add(w))));
+  rows.filter(r=>r.type.startsWith('extra')).forEach(r=>{ B.low=r.phrases.map(p=>botToks(p)); });
+  B.tagOnly=[];
+  rows.filter(r=>r.type==='area default').forEach(r=>{ if(r.action==='tag_only') B.tagOnly=r.phrases.map(p=>p.trim()); else B.onlyNamed=r.phrases.map(p=>p.trim()); });
+  B.areaWords=new Set(B.area.flatMap(r=>r.ph.flatMap(p=>p.toks)));
+  B.phraseWords=new Set([...B.concern,...B.service,...B.intent].flatMap(r=>r.ph.flatMap(p=>p.toks)));
+  BOT=B; return B;
+}
+// Two words are "the same": equal, same stem, Arabic/Kurdish with a prefix/ending, or a small
+// spelling slip (1 letter in words of 5+, 2 in words of 8+). Returns 0 (no), 1 (exact), 0.5 (slip).
+function botEq(a,b){
+  if(a===b) return 1;
+  if(botLatin(a)&&botLatin(b)){
+    if(botStem(a)===botStem(b)) return 1;
+    // Small slips: same first letter, 1 change (a swapped pair counts as 1), 2 in words of 9+ letters.
+    if(a.length>=5&&b.length>=5&&(a[0]===b[0]||a.slice(1)===b||b.slice(1)===a)){ const max=Math.min(a.length,b.length)>=9?2:1; if(Math.abs(a.length-b.length)<=max&&botDL(a,b)<=max) return .5; }
+    return 0;
+  }
+  if(!botLatin(a)&&!botLatin(b)&&b.length>=2){
+    const core=a.replace(/^(و|ب|ل|ف|ال|وال|بال|لل)/,'');
+    if(core===b) return 1;
+    if(b.endsWith('ه')&&core.startsWith(b.slice(0,-1)+'ت')&&core.length<=b.length+2) return 1;
+    if(core.startsWith(b)&&/^(ه|ی|م|ت|ن|ش|ها|کان|که|مان|تان|یان|ات|ین|ون|ان|ەکە|ەکان|هکه|هکان)*$/.test(core.slice(b.length))) return 1;
+  }
+  return 0;
+}
+function botDL(a,b){   // edit distance with swapped letters counting as one change
+  const d=[]; for(let i=0;i<=a.length;i++){ d[i]=[i]; } for(let j=0;j<=b.length;j++) d[0][j]=j;
+  for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++){
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+  }
+  return d[a.length][b.length];
+}
+// Every phrase of these rows found in the words (with where it is, how long, how exact).
+function botFind(toks,rows){
+  const hits=[];
+  rows.forEach(r=>r.ph.forEach(p=>{
+    const k=p.toks.length;
+    for(let i=0;i+k<=toks.length;i++){
+      let sc=0, ok=true;
+      for(let j=0;j<k;j++){ const e=botEq(toks[i+j],p.toks[j]); if(!e){ ok=false; break; } sc+=e; }
+      if(ok) hits.push({row:r,i,k,chars:p.text.length,exact:sc,text:p.text});
+    }
+  }));
+  return hits;
+}
+// Longest phrase first; words already used by a phrase are not used again. The same words in
+// two rows (e.g. "massage": relaxation + the service word) count for both.
+function botPick(hits){
+  hits.sort((a,b)=>b.k-a.k||b.exact-a.exact||b.chars-a.chars||a.i-b.i);
+  const used=[], out=[];
+  hits.forEach(h=>{
+    const span=[h.i,h.i+h.k];
+    const clash=used.find(u=>span[0]<u[1]&&u[0]<span[1]);
+    // Another phrase of a row already found ("marks after pregnancy" + "stretch marks"): its words are used too.
+    if(out.some(o=>o.row===h.row)){ used.push([span[0],span[1],h.k,h.exact]); return; }
+    // The very same words in two rows count for both — only when both match equally well.
+    if(clash && !(clash[0]===span[0]&&clash[1]===span[1]&&clash[3]===h.exact)) return;
+    if(!clash) used.push([span[0],span[1],h.k,h.exact]);
+    out.push(h);
+  });
+  return out;
+}
+/* What the message says: concerns, areas, service words, intents, vague words. */
+function botParse(raw){
+  const B=botLoad();
+  const toks=botToks(raw);
+  const a=botPick(botFind(toks,[...B.concern,...B.service,...B.intent,...B.vague]));
+  let areaHits=botPick(botFind(toks,B.area));
+  const vagueW=new Set(B.vague.flatMap(r=>r.ph.filter(p=>p.toks.length===1).map(p=>p.toks[0])));
+  const weak=h=>h.k===1&&vagueW.has(toks[h.i]);
+  if(areaHits.some(h=>!weak(h))) areaHits=areaHits.filter(h=>!weak(h));
+  const areaPhrases=areaHits.filter(h=>!B.tagOnly.includes(h.row.key)).map(h=>toks.slice(h.i,h.i+h.k));
+  const content=toks.filter(w=>!B.stop.has(w));
+  const P={raw,toks,content,areaPhrases,hits:a,concerns:[],action:{},services:[],intents:new Set(),vague:[],areas:[...new Set(areaHits.map(h=>h.row.key))],cwords:new Set()};
+  a.forEach(h=>{
+    const t=h.row.type;
+    if(t==='concern'){ if(!P.concerns.includes(h.row.key)){ P.concerns.push(h.row.key); P.action[h.row.key]=h.row.action; } toks.slice(h.i,h.i+h.k).forEach(w=>P.cwords.add(botStem(w))); }
+    else if(t.startsWith('service')){
+      const own=toks.slice(h.i,h.i+h.k).filter(w=>!B.stop.has(w));
+      const alone=content.length>0 && content.every(w=>own.includes(w));
+      P.services.push({key:h.row.key,action:h.row.action,row:h.row,alone,span:[h.i,h.i+h.k],toks:toks.slice(h.i,h.i+h.k)});
+    }
+    else if(t==='intent') P.intents.add(h.row.key);
+    else if(t.startsWith('vague')) P.vague.push(h.row.key);
+  });
+  P.men=P.intents.has('men');
+  P.low=B.low.some(lt=>botFind(toks,[{ph:[{toks:lt,text:lt.join(' ')}]}]).length);
+  return P;
+}
+// Does a menu name contain this phrase (whole words, same tolerance)?
+function botNameHas(name,toks){
+  const nt=botToks(name); const k=toks.length;
+  for(let i=0;i+k<=nt.length;i++){ let ok=true; for(let j=0;j<k;j++){ const a=nt[i+j], w=toks[j];
+    if(!botEq(a,w)&&!(w.length>=4&&a.startsWith(w)&&a.length-w.length<=5)){ ok=false; break; } } if(ok) return true; }
+  return false;
+}
+function botIsLow(name){ return botLoad().low.some(lt=>botNameHas(name,lt)); }
+// A treatment fits an area: its tag area says so, or its name has one of the area's words.
+function botAreaFit(area,name,key){
+  const B=botLoad(); const row=B.area.find(r=>r.key===key); if(!row) return true;
+  const at=String(area||'').toLowerCase().split(/[\s\/+]+/).filter(Boolean);
+  const kt=key.toLowerCase().split(/[\s\/+]+/).filter(Boolean);
+  if(at.some(w=>kt.includes(w))) return true;
+  // The name decides only when the tag area is broad ("body", "face / neck", "face + body"):
+  // "Full Leg Laser" (body) fits legs, but "Back Facial" (back) never fits the face.
+  const broad=!at.length||at.includes('body')||/[\/+]/.test(String(area||''));
+  // Areas listed under "area default → tag_only" (hair / scalp) are never decided by name,
+  // so "hair" doesn't match every "Laser Hair Removal".
+  if(B.tagOnly.includes(key)) return false;
+  // ("skin" counts as the face, but never matches "Radiant Skin Drip" by name.)
+  const vagueW=new Set(B.vague.flatMap(r=>r.ph.filter(p=>p.toks.length===1).map(p=>p.toks[0])));
+  return broad&&row.ph.some(p=>!(p.toks.length===1&&vagueW.has(p.toks[0]))&&botNameHas(name||'',p.toks));
+}
+// Areas that actually separate the treatments (an area every treatment fits says nothing:
+// "armpit hair" → underarms, not "hair / scalp").
+function botUsefulAreas(list,areas){
+  if(!areas||!areas.length||!list.length) return [];
+  return areas.filter(k=>{ const n=list.filter(x=>botAreaFit(x.t.area,x.s.n,k)).length; return n>0&&n<list.length; });
+}
+function botMenOnly(list,P){
+  if(!P.men) return list;
+  const men=botLoad().intent.find(r=>r.key==='men');
+  const isMen=x=>men&&men.ph.some(p=>botNameHas(x.s?x.s.n:x.p.n,p.toks));
+  const m=list.filter(isMen); return m.length?m:list;
+}
+/* Narrow a list to the treatments whose NAMES contain the client's own words
+   ("gel manicure" → gel manicures, "refill my lashes" → refill sets, "full body laser" →
+   full body). Words found in every name, or in none, don't narrow anything. */
+function botNarrow(list,P){
+  if(list.length<2) return list;
+  const B=botLoad();
+  const vagueWords=new Set(B.vague.flatMap(r=>r.ph.flatMap(p=>p.toks)));
+  const words=[...new Set(P.content.filter(w=>w.length>=3&&!B.areaWords.has(w)&&!vagueWords.has(w)))];
+  const has=(x,w)=>botNameHas(x.s?x.s.n:x.p.n,[w])||botToks(x.s?x.s.n:x.p.n).some(a=>a.length>=4&&w.length>a.length&&botStem(w).endsWith(a));
+  const counts=words.map(w=>list.filter(x=>has(x,w)).length);
+  // A word that is in no name at all ("lash EXTENSIONS") means the names don't say it: don't narrow.
+  if(counts.some(n=>n===0)) return list;
+  const useful=words.filter((w,i)=>counts[i]<list.length);
+  if(!useful.length) return list;
+  const all=list.filter(x=>useful.every(w=>has(x,w)));
+  if(all.length) return all;
+  // Leave out words that are a concern on their own ("REFILL my LASHES" → refill).
+  const single=new Set(B.concern.flatMap(r=>r.ph.filter(p=>p.toks.length===1).map(p=>p.toks[0])));
+  const own=useful.filter(w=>!single.has(w));
+  if(own.length&&own.length<useful.length){ const o2=list.filter(x=>own.every(w=>has(x,w))); if(o2.length) return o2; }
+  // No single name has them all ("mani pedi"): take turns between the words.
+  const groups=useful.map(w=>list.filter(x=>has(x,w)));
+  const out=[]; for(let i=0;out.length<list.length&&groups.some(g=>g[i]);i++) groups.forEach(g=>{ if(g[i]&&!out.includes(g[i])) out.push(g[i]); });
+  return out.length?out:list;
+}
+// Boost rows: "ingrown toenail" → Medical Pedicure first.
+function botBoosted(P){
+  const B=botLoad(); return botPick(botFind(P.toks,B.boost)).map(h=>h.row.key.toLowerCase());
+}
+// Follow-up options (always tappable chips). Each chip sends its text as if typed.
+function botChipsFor(key){ const B=botLoad(), L=aiLang(); return B.chips[key+'_'+L]||B.chips[key]||[]; }
+function botChipsHtml(list){
+  const uniq=[...new Set((list||[]).filter(Boolean))].slice(0,8);
+  return uniq.length?`<div class="ai-chips">${uniq.map(c=>`<button type="button" class="ai-chip" data-ai-ask="${attr(c)}">${esc(c)}</button>`).join('')}</div>`:'';
+}
+// Chips for a vague word: the first phrase of each concern that contains that word ("skin" → dry skin, oily skin…).
+function botVagueChips(P){
+  const B=botLoad();
+  const v=P.hits.find(h=>h.row.type.startsWith('vague'));
+  const words=v?botToks(v.text).filter(w=>!B.stop.has(w)):[];
+  const out=[];
+  if(words.length===1) B.concern.forEach(r=>{ const p=r.ph.find(p=>p.toks.length>1&&p.toks.some(t=>botEq(t,words[0])===1)); if(p&&out.length<6) out.push(p.text); });
+  return out.length>=2&&aiLang()==='en'?out:botChipsFor('default');
+}
+
+// Kept for older callers (wedding plan): the concerns found in a message.
+function tagParse(raw){ const P=botParse(raw); return {norm:aiNorm(raw),concerns:P.concerns,areas:P.areas,cwords:P.cwords,needArea:false}; }
+// An area key from the phrase list (face, legs, under_eye / eyes…).
+function tagAreaOk(x,areaKeys){ if(!areaKeys||!areaKeys.length) return true; return areaKeys.some(k=>botAreaFit(x.t.area,x.s.n,k)); }
+// Menu items (treatments) whose names contain this phrase (any phrase of a row).
+function botItemsNamed(rowOrToks){
+  const list=Array.isArray(rowOrToks)?[rowOrToks]:rowOrToks.ph.map(p=>p.toks);
+  return tagItems().filter(x=>!svcIsOffer(x.s)&&list.some(t=>botNameHas(x.s.n,t)));
+}
+// Treatments for the concerns: Recommended (primary) / Also helps (secondary) / consult / first step.
+function botSearch(P,M,areasIn){
+  const B=botLoad(), all=tagItems();
+  const off=x=>svcIsOffer(x.s);
+  const prim=x=>x.t.pc.some(c=>M.includes(c));
+  let areas=(areasIn||[]).slice();
+  const cand=all.filter(x=>!off(x)&&(prim(x)||x.t.sc.some(c=>M.includes(c))));
+  areas=botUsefulAreas(cand.filter(x=>x.t.bot==='recommend'&&prim(x)),areas);
+  const fit=x=>!areas.length||areas.some(k=>botAreaFit(x.t.area,x.s.n,k));
+  // Body parts listed under "area default" (back, buttocks) only when the client names them.
+  const otherOk=cand.some(x=>x.t.bot==='recommend'&&prim(x)&&!B.onlyNamed.includes(x.t.area));
+  const ok=x=>fit(x)&&!(!areas.length&&otherOk&&B.onlyNamed.includes(x.t.area));
+  // Salon wishes (hair, nails, lashes, makeup, tan): medical / wellness items go to "Also helps".
+  const salon=M.length&&M.every(c=>TAG_CONCERNS['Hair / beauty'].includes(c)||c==='makeup'||c==='tanning')&&!M.includes('hair_loss');
+  const med=x=>salon&&TAG_MEDICAL.test(x.s.cat||'');
+  const boosts=botBoosted(P), boosted=x=>boosts.some(k=>String(x.s.n).toLowerCase().includes(k));
+  const base=botMenOnly(cand.filter(x=>x.t.bot==='recommend'&&prim(x)&&ok(x)&&!med(x)),P);
+  // Narrow by the client's words, one concern at a time ("acne and acne scars" keeps both).
+  let main=M.flatMap(c=>botNarrow(base.filter(x=>x.t.pc.includes(c)),P)).filter((x,i,a)=>a.indexOf(x)===i);
+  // Extras, refills and add-ons only when asked for (or when a boost phrase names one).
+  if(!P.low){ const nl=main.filter(x=>!botIsLow(x.s.n)||boosted(x)); main=nl.length?nl:base.filter(x=>!botIsLow(x.s.n)||boosted(x)); }
+  base.filter(boosted).forEach(x=>{ if(!main.includes(x)) main.unshift(x); });
+  main=main.map((x,i)=>({...x,nr:i}));
+  // The area words in a name come first ("full body laser" → the Full Body options).
+  const ap=P.areaPhrases||[];
+  const inName=x=>ap.some(t=>botNameHas(x.s.n,t))?1:0;
+  const cIdx=x=>Math.min(...x.t.pc.map(c=>M.indexOf(c)).filter(i=>i>=0));
+  // A two-word area named in the menu ("full body") → only those treatments.
+  const ap2=ap.filter(t=>t.length>=2);
+  const inName2=x=>ap2.some(t=>botNameHas(x.s.n,t));
+  if(ap2.length&&main.some(inName2)) main=main.filter(x=>inName2(x)||boosted(x));
+  const score=x=>x.t.pc.filter(c=>M.includes(c)).length*10+(boosted(x)?50:0)+inName(x)*5+(hasDiscount(x.s)?.5:0);
+  main=tagCapFamilies(tagCollapse(main.map(x=>({...x,sc:score(x),ci:cIdx(x)})),all).sort((a,b)=>b.sc-a.sc||(a.ci-b.ci)||(a.nr-b.nr)||a.ord-b.ord),2);
+  const mainKeys=new Set(main.map(x=>(x.t.base||x.s.n).toLowerCase()));
+  main.forEach(x=>{ all.filter(y=>y.t.base&&tagIsPkgOf(y,x)).forEach(y=>mainKeys.add(y.t.base.toLowerCase())); });
+  // A treatment named like the request but meant for something else ("relaxing massage" → Lymphatic Drainage Massage) is left out.
+  const vagueWords=new Set(B.vague.flatMap(r=>r.ph.flatMap(p=>p.toks)));
+  const asked=P.content.filter(w=>w.length>=4&&!B.areaWords.has(w)&&!vagueWords.has(w));
+  const lookAlike=x=>asked.some(w=>botNameHas(x.s.n,[w]));
+  let also=cand.filter(x=>x.t.bot==='recommend'&&ok(x)&&!mainKeys.has((x.t.base||x.s.n).toLowerCase())&&(med(x)&&prim(x) || !prim(x)&&x.t.sc.some(c=>M.includes(c))&&!lookAlike(x)));
+  if(!P.low) also=also.filter(x=>!botIsLow(x.s.n));
+  if(M.length && M.every(c=>TAG_SERVICE.includes(c))) also=also.filter(x=>!TAG_MEDICAL.test(x.s.cat||'')&&!x.t.pc.some(c=>TAG_CONCERNS.Wellbeing.includes(c)));
+  also=tagCapFamilies(tagCollapse(botMenOnly(also,P).map(x=>({...x,sc:med(x)?5:0})),all).sort((a,b)=>b.sc-a.sc||a.ord-b.ord),2);
+  const consult=cand.filter(x=>x.t.bot==='consult'&&prim(x));
+  const assess=all.filter(x=>!off(x)&&x.t.bot==='assessment'&&(x.t.sc.some(c=>M.includes(c))||x.t.pc.some(c=>M.includes(c))));
+  return {main,also,consult,assess,areas};
+}
+/* One answer bubble. A = {action, concerns, areas, single, main, also, consult, assess, prods, offers, lead, price, chips, text} */
+function botRender(L,A){
+  const T=TAG_T[L]||TAG_T.en;
+  let html='';
+  if(A.text) html+=aiTextHtml(A.text)+'<br>';
+  const s=A.single;
+  if(s && s.t.bot!=='consult'){
+    html+=aiTextHtml(T.priceLead.replace('{name}',s.s.n).replace('{price}',fmtMoney(effectivePrice(s.s))).replace('{brand}',BRANDS[s.b].name))+(s.pkgs?` <span style="color:var(--muted);">(${esc(T.packages)})</span>`:'')+'<br>';
+    if(!A.price){ const ex=tagExcerpt(s.s.desc,s.s.n); if(ex) html+=`<span style="font-size:14px;">${esc(ex)}</span><br>`; }
+    html+=`<ol>${tagLine({...s,pkgs:false},T)}</ol>`;
+  } else if(s){
+    const ex=tagExcerpt(s.s.desc,s.s.n);
+    html+=`<b>${esc(s.s.n)}</b> <span style="color:var(--muted);">— ${esc(BRANDS[s.b].name)}</span><br>${ex?esc(ex)+'<br>':''}${esc(T.consultLine.replace('{names}',s.s.n))}<br>${tagConsultBtn([s.s.n],T)}<br>`;
+  }
+  const main=(A.main||[]).filter(x=>!s||x.id!==s.id);
+  if(!s && (main.length||(A.also||[]).length)) html+=`${aiTextHtml(A.price?T.priceList:(A.lead||T.leadMany))}<br>`;
+  if((A.assess||[]).length) html+=`<b>${esc(T.first)}</b><ol>${tagLine({...A.assess[0],pkgs:false},T)}</ol>`;
+  if(main.length) html+=`<b>${esc(T.main)}</b><ol>${main.map(x=>tagLine(x,T)).join('')}</ol>`;
+  if((A.also||[]).length) html+=`<b>${esc(T.also)}</b><ol>${A.also.map(x=>tagLine(x,T)).join('')}</ol>`;
+  if((A.consult||[]).length && !(s&&s.t.bot==='consult')){ const names=A.consult.map(x=>x.s.n); html+=`<b>${esc(T.consult)}</b><br>${esc(T.consultLine.replace('{names}',names.join(', ')))}<br>${tagConsultBtn(names,T)}<br>`; }
+  if((A.prods||[]).length) html+=`<b>${esc(T.shop)}</b><ol>${A.prods.map(tagProdLine).join('')}</ol>`;
+  if((A.offers||[]).length) html+=`<b>${esc(T.offers)}</b><ol>${A.offers.map(x=>tagLine({...x,pkgs:false,more:false},T)).join('')}</ol>`;
+  if(A.chips&&A.chips.length) html+=botChipsHtml(A.chips);
+  const any=s||main.length||(A.also||[]).length||(A.consult||[]).length||(A.assess||[]).length||(A.offers||[]).length;
+  if(any) html+=`<span style="font-size:13px;color:var(--muted);">${esc(T.tap)}</span>`;
+  else if((A.prods||[]).length) html+=`<span style="font-size:13px;color:var(--muted);">${esc(T.tapProd)}</span>`;
+  aiBubble('bot',html); tagWire();
+  const shown=[...(s?[s]:[]),...((A.assess||[]).slice(0,1)),...main,...(A.also||[]),...(A.offers||[])];
+  aiRemember([],shown.concat((A.more||[])),A.prods||[]);
+  aiCtx.shown=shown.concat(A.prods||[]); aiCtx.shown.forEach(x=>aiCtx.seen.add(aiItemKey(x)));
+  botNote(A,shown,A.prods||[]);
+}
+// What the bot decided (read by the automatic tests; harmless in the app).
+let botLast=null;
+function botNote(A,shown,prods){
+  botLast={action:A.action,concerns:A.concerns||[],areas:A.areas||[],
+    items:[...(A.single?[{sec:'Recommended',n:A.single.s.n}]:[]),...(A.assess||[]).slice(0,1).map(x=>({sec:'A good first step',n:x.s.n})),
+      ...(A.main||[]).filter(x=>!A.single||x.id!==A.single.id).map(x=>({sec:'Recommended',n:x.s.n,area:x.t.area})),...(A.also||[]).map(x=>({sec:'Also helps',n:x.s.n})),
+      ...(A.consult||[]).map(x=>({sec:'Consultation',n:x.s.n})),...(prods||[]).map(x=>({sec:'From the shop',n:x.p.n})),...(A.offers||[]).map(x=>({sec:'Offers',n:x.s.n}))],
+    chips:A.chips||[], topArea:(A.single&&A.single.t.area)||((A.main||[])[0]&&A.main[0].t.area)||((A.consult||[])[0]&&A.consult[0].t.area)||((A.assess||[])[0]&&A.assess[0].t.area)||''};
+}
+function botAsk(L,action,text,chips,extra){
+  aiBubble('bot',aiTextHtml(text)+botChipsHtml(chips)); tagWire();
+  botLast={action,concerns:(extra&&extra.concerns)||[],areas:(extra&&extra.areas)||[],items:[],chips:chips||[],topArea:''};
+}
+// Treatments for concerns, rendered (+ shop and offers for the same concerns).
+function botTreatments(P,L,M,o){
+  o=o||{};
+  const T=TAG_T[L]||TAG_T.en;
+  const r=botSearch(P,M,P.areas);
+  let main=r.main.slice(0,6);
+  if(o.first&&o.first.length){ const f=o.first.filter(x=>!r.areas.length||r.areas.some(k=>botAreaFit(x.t.area,x.s.n,k))); const keys=new Set(f.map(x=>x.id)); main=f.concat(main.filter(x=>!keys.has(x.id))).slice(0,6); }
+  const mk=new Set(main.map(x=>x.id));
+  const also=r.also.filter(x=>!mk.has(x.id)).slice(0,3);
+  const ex=tagExtras(M,r.areas,(main[0]&&main[0].t.area)||'');
+  // Shop items for the concern, narrowed by the client's words ("serum for dark spots").
+  let prods=ex.prods;
+  let consult=r.consult;
+  const cn=botNarrow(consult,P);
+  if(cn.length===1&&consult.length>1&&!main.length) o.single=cn[0], consult=cn;
+  const A={action:o.action||'show',concerns:M,areas:P.areas,main,also,consult,assess:o.noAssess?[]:(r.assess.length?r.assess:[]),prods,offers:ex.offers,price:o.price,
+    lead:(L==='en'&&M.length===1&&TAG_LABEL[M[0]])?T.leadOne.replace('{c}',TAG_LABEL[M[0]]):T.leadMany,more:r.main.slice(6)};
+  if(!main.length&&!also.length&&!consult.length&&!A.assess.length&&!A.offers.length&&!prods.length) return false;
+  if(!main.length&&A.assess.length&&!consult.length) A.action='assessment';
+  if(consult.length&&!main.length) A.action='consult';
+  if(o.single) A.single=o.single;
+  botRender(L,A);
+  return true;
+}
+// Products (the shop question): for concerns, by name words, or a category.
+function botShop(P,L){
+  const T=TAG_T[L]||TAG_T.en;
+  const all=(STORE.products||[]).filter(tagProdOk);
+  const sortP=l=>l.slice().sort((a,b)=>(numOr0(b.stock)>0?1:0)-(numOr0(a.stock)>0?1:0)||numOr0(a.sort)-numOr0(b.sort));
+  let list=[], lead=T.shopNamed, catKey='';
+  if(P.concerns.length){
+    const M=P.concerns, rank=p=>{ const t=svcTags(p); return t.pc.some(c=>M.includes(c))?2:(t.sc.some(c=>M.includes(c))?1:0); };
+    list=all.filter(p=>rank(p)>0).sort((a,b)=>rank(b)-rank(a));
+    list=botNarrow(list.map(p=>({kind:'prod',p})),P).map(x=>x.p);
+  }
+  if(!list.length){
+    const cats=[...new Set(all.map(p=>p.botCat))].filter(c=>botNameHas(P.raw,botToks(c)));
+    if(cats.length){ catKey=cats[0]; list=sortP(all.filter(p=>cats.includes(p.botCat))); lead=T.shopCat.replace('{c}',cats.map(c=>T.cats[c]||c).join(', ')); }
+  }
+  if(!list.length){
+    const named=all.filter(p=>P.content.some(w=>w.length>=4&&botNameHas(p.n,[w])));
+    if(named.length) list=botNarrow(named.map(p=>({kind:'prod',p})),P).map(x=>x.p);
+  }
+  if(!list.length){
+    const have=PROD_BOT_CATS.filter(c=>all.some(p=>p.botCat===c));
+    botAsk(L,'shop',T.shopWhich.replace('{cats}',have.map(c=>T.cats[c]||c).join(', ')),have.map(c=>T.cats[c]||c)); return true;
+  }
+  const extra=list.length-8, items=list.slice(0,8).map(p=>({kind:'prod',p}));
+  const brands=[...new Set(list.map(p=>p.brand))];
+  const more=extra>0?`<div style="margin:2px 0 6px;"><a href="#" class="rec-item" data-ai-shopcat="${attr(brands.length===1?brands[0]:'all')}|${attr(catKey||'all')}">${esc(T.shopMore.replace('{n}',extra))}</a></div>`:'';
+  aiBubble('bot',`${aiTextHtml(lead)}<ol>${items.map(tagProdLine).join('')}</ol>${more}<span style="font-size:13px;color:var(--muted);">${esc(T.tapProd)}</span>`);
+  tagWire();
+  aiRemember([],[],items); aiCtx.shown=items; items.forEach(x=>aiCtx.seen.add(aiItemKey(x)));
+  botLast={action:'shop',concerns:P.concerns,areas:P.areas,items:items.map(x=>({sec:'From the shop',n:x.p.n})),chips:[],topArea:''};
+  return true;
+}
+// A service word typed alone ("botox", "pilates", "prp", "profhilo"…).
+function botService(P,L,svc){
+  const B=botLoad(), T=TAG_T[L]||TAG_T.en;
+  const sameConcern=P.hits.filter(h=>h.row.type==='concern'&&h.i===svc.span[0]&&h.i+h.k===svc.span[1]).map(h=>h.row.key);
+  if(svc.action==='ask_area') return false;   // handled with the concern (hair removal)
+  if(svc.action==='assessment'){
+    let list=tagItems().filter(x=>x.t.bot==='assessment');
+    list=botNarrow(list.filter(x=>svc.row.ph.some(p=>botNameHas(x.s.n,p.toks))).concat(list.filter(x=>!svc.row.ph.some(p=>botNameHas(x.s.n,p.toks)))),P);
+    const n=botNarrow(list,P); list=n.length<list.length?n:list.filter(x=>svc.row.ph.some(p=>botNameHas(x.s.n,p.toks)));
+    if(!list.length) return false;
+    botRender(L,{action:'assessment',concerns:[],areas:P.areas,main:tagCollapse(list,tagItems()).slice(0,6),lead:T.leadMany}); return true;
+  }
+  // Treatments with the service word in their name.
+  let items=botNarrow(botMenOnly(botItemsNamed(svc.row),P),P);
+  if(svc.action==='show'){
+    if(sameConcern.length) return botTreatments(P,L,sameConcern,{action:P.intents.has('price')?'price':'show',price:P.intents.has('price')});
+    if(!items.length) return false;
+    const coll=tagCollapse(items,tagItems());
+    const exact=coll.find(x=>svc.row.ph.some(p=>aiNorm(x.s.n)===p.toks.join(' ')));
+    const M=exact?(exact.t.pc[0]||botMainConcern(coll)):botMainConcern(coll);
+    const first=exact?[exact,...coll.filter(x=>x!==exact)]:coll;
+    return botTreatments(P,L,M?[M]:[],{first,action:P.intents.has('price')?'price':'show',price:P.intents.has('price')})||(botRender(L,{action:'show',concerns:M?[M]:[],main:first.slice(0,6)}),true);
+  }
+  // ask: one treatment (family) → show it; several → a question with chips.
+  const coll=tagCapFamilies(tagCollapse(items,tagItems()),99);
+  const fams=[...new Set(coll.map(tagFamily))];
+  if(coll.length&&fams.length===1){
+    const M=botMainConcern(coll);
+    const single=coll.length===1?coll[0]:null;
+    if(single) { botRender(L,{action:P.intents.has('price')?'price':'show',concerns:M?[M]:[],areas:P.areas,single,price:P.intents.has('price')}); return true; }
+    botRender(L,{action:'show',concerns:M?[M]:[],areas:P.areas,main:coll.slice(0,6),lead:T.leadMany}); return true;
+  }
+  const pcs=[...new Set(coll.flatMap(x=>x.t.pc))];
+  let chips;
+  if(coll.length&&coll.length<=6) chips=coll.map(x=>x.s.n);
+  else if(pcs.length>=2) chips=pcs.slice(0,6).map(c=>{ const r=B.concern.find(r=>r.key===c); return r?r.phrases[0]:TAG_LABEL[c]||c; });
+  else chips=coll.slice(0,6).map(x=>x.s.n);
+  if(!chips.length && sameConcern.length) chips=B.concern.find(r=>r.key===sameConcern[0]).phrases.slice(0,6);
+  botAsk(L,'ask',T.askWhich,chips,{concerns:sameConcern,areas:P.areas});
+  return true;
+}
+function botMainConcern(list){ const n={}; list.forEach(x=>x.t.pc.forEach(c=>{ n[c]=(n[c]||0)+1; })); return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||''; }
+// Fallback name search for treatments the phrase list doesn't mention ("Amber Plus", "Sculptra").
+function botNamed(P){
+  const B=botLoad();
+  const vw=new Set(B.vague.flatMap(r=>r.ph.flatMap(p=>p.toks)));
+  const q=P.content.filter(w=>w.length>=3&&!B.areaWords.has(w)&&!B.phraseWords.has(w)&&!vw.has(w));
+  if(!q.length) return [];
+  const hits=tagItems().filter(x=>q.every(w=>botNameHas(x.s.n,[w])));
+  return hits.length&&hits.length<=12?hits:[];
+}
+function botFallback(L){
+  const T=TAG_T[L]||TAG_T.en, B=botLoad();
+  aiBubble('bot',aiTextHtml(T.clarify)+botChipsHtml(botChipsFor('default'))+tagConsultBtn([],T)); tagWire();
+  botLast={action:'fallback',concerns:[],areas:[],items:[],chips:botChipsFor('default'),topArea:''};
+}
+/* The reply to one message. */
+const AI_PLAN_INTRO={wedding:(AI_TOPICS.find(t=>t.id==='wedding')||{}).say||{}};
+function aiReply(text){
+  const L=aiLang(), T=AI_TEXT[L], TT=TAG_T[L]||TAG_T.en;
+  const raw=String(text||'');
+  const norm=aiNorm(typeof latinDigits==='function'?latinDigits(raw):raw);
+  const I=aiIntents(norm);
+  botLast=null;
+  const bot=html=>aiBubble('bot',html);
+  const say=(key,vars)=>aiTextHtml(aiSay(L,key,vars));
+  const P=botParse(raw);
+  const pend=aiCtx.tagAsk; aiCtx.tagAsk=null;
+  // Answering our "Which area?" question.
+  if(pend&&pend.kind==='area'&&P.areas.length&&!P.concerns.length){ P.concerns=pend.concerns.slice(); P.concerns.forEach(c=>{ P.action[c]='show'; }); }
+  const factAsked=AI_FACTS.some(id=>I.has(id));
+  const fresh=P.concerns.length||P.services.length||P.intents.size||P.vague.length;
+  // My name is … / something went wrong / a person
+  if(I.has('name')){ const nm=aiGrabName(raw); if(nm){ aiCtx.name=nm; if(!P.concerns.length){ bot(say('name',{name:nm})); botLast={action:'name',concerns:[],areas:[],items:[],chips:[]}; return; } } }
+  if(I.has('complaint')){ bot(say('complaint')+aiWaAll()); botLast={action:'complaint',concerns:[],areas:[],items:[],chips:[]}; return; }
+  if(I.has('human')&&!P.concerns.length){ bot(say('human')+aiWaAll()); botLast={action:'consult',concerns:[],areas:[],items:[],chips:[]}; return; }
+  // Wedding
+  if(P.intents.has('wedding_prep')){ const intro=(AI_PLAN_INTRO.wedding||{})[L]||(AI_PLAN_INTRO.wedding||{}).en||''; if(tagPlanReply('wedding',L,intro,raw)){ botLast={action:'wedding',concerns:P.concerns,areas:P.areas,items:(aiCtx.shown||[]).map(x=>({sec:'Plan',n:x.s.n})),chips:[]}; return; } }
+  // Offers / events
+  if(P.intents.has('offers')&&!P.concerns.length){ aiShowDeals(L); return; }
+  if(P.intents.has('events')&&!P.concerns.length){ aiShowEvents(L,T); botLast={action:'events',concerns:[],areas:[],items:aiEventItems().map(o=>({sec:'Events',n:o.t})),chips:[]}; return; }
+  // Shop
+  if(P.intents.has('shop')&&botShop(P,L)) return;
+  // A service word typed alone
+  const alone=P.services.find(s=>s.alone&&s.action!=='ask_area');
+  if(alone&&!P.concerns.filter(c=>!P.hits.some(h=>h.row.type==='concern'&&h.row.key===c&&h.i===alone.span[0])).length&&botService(P,L,alone)) return;
+  // Concerns
+  if(P.concerns.length){
+    const needArea=P.concerns.filter(c=>P.action[c]==='ask_area');
+    const useful=botUsefulAreas(tagItems().filter(x=>x.t.bot==='recommend'&&x.t.pc.some(c=>needArea.includes(c))),P.areas);
+    if(needArea.length&&!useful.length){
+      aiCtx.tagAsk={kind:'area',concerns:needArea};
+      botAsk(L,'ask_area',TT.askAreaQ,botChipsFor('hair_removal_area'),{concerns:P.concerns}); return;
+    }
+    // A service word with other words ("forehead botox for men", "power drip"): its treatments first.
+    // (only when the service word adds something: "laser" in "laser for my underarms" is the concern itself)
+    const svc=P.services.find(s=>!s.alone&&!P.hits.some(h=>h.row.type==='concern'&&h.i<=s.span[0]&&h.i+h.k>=s.span[1]));
+    let first=[];
+    if(svc){ first=tagCollapse(botNarrow(botMenOnly(botItemsNamed(svc.row).filter(x=>x.t.pc.some(c=>P.concerns.includes(c))),P),P),tagItems()); }
+    const price=P.intents.has('price');
+    const act=P.concerns.every(c=>P.action[c]==='consult')?'consult':(price?'price':'show');
+    if(botTreatments(P,L,P.concerns,{first,action:act,price})) return;
+  }
+  // A service word with other words, no concern ("power drip", "forehead botox for men", "how much is hydrafacial")
+  { const svc=P.services.find(s=>!s.alone&&s.action!=='ask_area');
+    if(svc){
+      let items=tagCollapse(botNarrow(botMenOnly(botItemsNamed(svc.toks),P),P),tagItems());
+      if(!items.length) items=tagCollapse(botNarrow(botMenOnly(botItemsNamed(svc.row),P),P),tagItems());
+      if(items.length){
+        const exact=items.find(x=>svc.row.ph.some(p=>aiNorm(x.s.n)===p.toks.join(' ')));
+        const price=P.intents.has('price'), M=exact?(exact.t.pc[0]||botMainConcern(items)):botMainConcern(items);
+        if(items.length===1||exact){ botRender(L,{action:price?'price':'show',concerns:M?[M]:[],areas:P.areas,single:exact||items[0],price,main:items.filter(x=>x!==(exact||items[0])).slice(0,5)}); return; }
+        if(botTreatments(P,L,M?[M]:[],{first:items,action:price?'price':'show',price})) return;
+      }
+      if(botService(P,L,svc)) return;
+    } }
+  // Vague words ("skin", "I'm dry", "what do you recommend")
+  if(P.vague.length&&!factAsked&&!P.intents.has('consultation')){ botAsk(L,'ask_chips',TT.askConcern,botVagueChips(P)); return; }
+  // Treatment names the phrase list doesn't know
+  if(!factAsked){ const named=tagCollapse(botNamed(P),tagItems());
+    if(named.length){ const price=P.intents.has('price'), M=botMainConcern(named);
+      if(named.length===1){ botRender(L,{action:price?'price':(named[0].t.bot==='consult'?'consult':'show'),concerns:M?[M]:[],single:named[0],price}); return; }
+      botRender(L,{action:price?'price':'show',concerns:M?[M]:[],main:named.slice(0,6),price,lead:TT.leadMany}); return; } }
+  // Vague words ("skin", "I'm dry", "what do you recommend")
+  if(P.vague.length&&!factAsked){ botAsk(L,'ask_chips',TT.askConcern,botVagueChips(P)); return; }
+  if(P.intents.has('consultation')){ aiBubble('bot',aiTextHtml(TT.consultAsk)+tagConsultBtn([],TT)+botChipsHtml(botChipsFor('default'))); tagWire(); botLast={action:'consult',concerns:[],areas:[],items:[],chips:botChipsFor('default')}; return; }
+  if(P.intents.has('booking')){ bot(esc(T.booking)+aiWaLinks(T)); botLast={action:'booking_help',concerns:[],areas:[],items:[],chips:[]}; return; }
+  if(P.intents.has('price')&&!factAsked){ if(aiFollowUp(norm,new Set([...I,'price']),L,T)){ botLast={action:'price',concerns:[],areas:[],items:[],chips:[]}; return; } }
+  // Follow-ups on the last answer: cheaper, more, the first one…
+  if(!fresh && !I.has('unsure') && aiFollowUp(norm,I,L,T)){ botLast={action:'followup',concerns:[],areas:[],items:[],chips:[]}; return; }
+  // Facts (hours, location, points, currency, language, account, payment…)
+  const facts=AI_FACTS.filter(id=>I.has(id)).slice(0,2);
+  if(facts.length){ if(P.intents.has('greeting')) bot(say('greetShort')); facts.forEach(id=>{ const h=aiFact(id,L); if(h) bot(h); }); botLast={action:'fact',concerns:[],areas:[],items:[],chips:[]}; return; }
+  const notes=['pain','results','kids','parking'].filter(id=>I.has(id));
+  if(notes.length){ bot(say(notes[0])+aiWaLinks(T)); botLast={action:'fact',concerns:[],areas:[],items:[],chips:[]}; return; }
+  if(I.has('homevisit')){ bot(say('homevisit')+aiHomeBtn(L)); botLast={action:'fact',concerns:[],areas:[],items:[],chips:[]}; return; }
+  if(I.has('firsttime')){ bot(say('firsttime')); botLast={action:'fact',concerns:[],areas:[],items:[],chips:[]}; return; }
+  if(I.has('birthday')){ bot(say('birthday')); botLast={action:'fact',concerns:[],areas:[],items:[],chips:[]}; return; }
+  // Small talk
+  if(P.intents.has('thanks')){ bot(say('thanks')); botLast={action:'thanks',concerns:[],areas:[],items:[],chips:[]}; return; }
+  if(P.intents.has('greeting')){ bot(say('greet')); botLast={action:'greet',concerns:[],areas:[],items:[],chips:[]}; return; }
+  for(const id of ['howru','who','help','joke','bye','laugh','compliment']){ if(I.has(id)){ bot(say(id)); if(id==='howru') aiCtx.mode='howru'; botLast={action:'smalltalk',concerns:[],areas:[],items:[],chips:[]}; return; } }
+  botFallback(L);
+}
+
 // All tagged, showable treatments.
 function tagItems(){
   const out=[];
   Object.keys(BRANDS).forEach(b=>(svcList(b)||[]).forEach((s,i)=>{ const t=svcTags(s); if(svcEnded(s)) return; if(t.bot && t.bot!=='remove' && (t.pc.length||t.sc.length||t.bot!=='recommend')) out.push({kind:'svc',b,id:s.id,s,t,ord:i}); }));
   return out;
 }
-function tagAreaOk(x,areaKeys){
-  if(!areaKeys.length) return true;
-  return areaKeys.some(k=>{ const d=TAG_AREA_LEX[k]; if(!d) return true;
-    if(d.alt && d.alt.test(x.s.n)) return true;
-    if(!d.areas.includes(x.t.area)) return false;
-    return d.name?d.name.test(x.s.n):true; });
-}
-// Show each base treatment once ("packages available" when it has packages).
 /* One line per treatment. A package (base_treatment set) is never its own result:
    it becomes "session packages available" on its single treatment. A package whose
    single doesn't exist (e.g. "CPL … (3 Sessions)") stays, as it's the only way to book it. */
@@ -11145,124 +11644,8 @@ function tagCollapse(list,all){
   });
   return out;
 }
-/* ---- Names, typos, prices (Dec 2026) ----
-   Treatment and product NAMES are matched word by word ("power drip", "profhilo",
-   "blood test", "full body laser"). Spelling slips are fixed only when nothing
-   else was understood ("large spores" → pores). Descriptions are never searched. */
-const NM_SYN=[[/\bcolou?r(s|ed|ing)?\b/g,'colour'],[/\beye ?lash(es)?\b/g,'lash'],[/\blashes\b/g,'lash'],[/\bmoustache\b/g,'mustache'],[/\bhydra facial\b/g,'hydrafacial'],[/\bbotax\b|\bbotoks\b/g,'botox'],[/\bblow ?dry\b/g,'blowdry']];
-function nmStem(w){ if(w.length>4&&/ies$/.test(w)) return w.slice(0,-3)+'y'; if(w.length>3&&/[^s]s$/.test(w)) return w.slice(0,-1); return w; }
-function nmText(s){ let t=aiNorm(s); NM_SYN.forEach(([re,r])=>{ t=t.replace(re,r); }); return t; }
-function nmWords(s){ return nmText(s).split(' ').filter(Boolean).map(nmStem); }
-const NM_STOP=new Set(('i im a an the is are am be it its to of for on in at by my me we you your our do does did can could would will like want wanna need please how much many price prices cost costs what whats which who tell about info information get got have has book booking some any and or with without one two session sessions treatment treatments service services package packages offer offers this that there here thing things kind type sell sold buy shop store product products available still also just only really very '+
-  'hello hi hey thanks thank ok okay yes no feel feeling felt always really little bit lot best good great new').split(' '));
-// Describing words: on their own they don't name one treatment ("intimate rejuvenation", "relaxing massage").
-const NM_GENERIC=new Set('rejuvenation treatment therapy facial peel lift booster boost care smoothing injection massage drip shot set session package glow'.split(' '));
-// Body places and very common menu words: on their own they don't name a treatment.
-const NM_WEAK=new Set('face facial body full half leg arm back chest hair skin lip eye neck chin underarm under bikini hand foot feet nail men man women woman area areas small large big new extra add on min minute hour dry'.split(' '));
-// Everyday words of 5+ letters that must never be "corrected" into a treatment word.
-const NM_COMMON=new Set(('about after again always around before being better between bigger brighter cheap cheaper could darker doing every evening feels feeling first friend friends getting going great having hello hours issue issues large later light little looking looks maybe money month morning never night nothing other people please price prices problem problems really right second should since small smaller something sometimes still swollen thank thanks their there these thing things think those three today tomorrow under until wedding party where which while would years young younger older improve remove removing recommend suggest treat interested tired sleep water skin face sagging slimmer thinner weeks').split(' '));
-let _nm=null,_nmKey='';
-function nmIndex(){
-  const items=[];
-  Object.keys(BRANDS).forEach(b=>(svcList(b)||[]).forEach((s,i)=>{ if(svcEnded(s)) return; const t=svcTags(s); if(t.bot==='remove') return; items.push({kind:'svc',b,id:s.id,s,t,ord:i,w:new Set(nmWords(s.n))}); }));
-  (STORE.products||[]).forEach((p,i)=>{ if(p.active===false||!BRANDS[p.brand]) return; items.push({kind:'prod',p,id:p.id,ord:i,w:new Set(nmWords(p.n))}); });
-  const key=items.length+':'+items.reduce((a,x)=>a+(x.kind==='prod'?x.p.n:x.s.n).length+(x.kind==='svc'?(x.t.pc.length+x.t.bot.length):0),0);
-  if(_nm && _nmKey===key){ _nm.items=items; return _nm; }
-  const df=new Map(); items.forEach(x=>x.w.forEach(w=>df.set(w,(df.get(w)||0)+1)));
-  // Words a typo may be corrected to: menu names + the concern phrases.
-  const vocab=new Set();
-  items.forEach(x=>nmText(x.kind==='prod'?x.p.n:x.s.n).split(' ').forEach(w=>{ if(/^[a-z]{4,}$/.test(w)) vocab.add(w); }));
-  const lex=new Set();
-  Object.values(TAG_LEX).flat().concat(Object.values(TAG_AREA_LEX).flatMap(d=>d.words)).forEach(p=>aiNorm(p).split(' ').forEach(w=>{ if(/^[a-z]{4,}$/.test(w)){ vocab.add(w); lex.add(w); } }));
-  _nm={items,df,vocab,lex}; _nmKey=key; return _nm;
-}
-// Correct small spelling slips in Latin words (1 letter, 2 in long words). Arabic/Kurdish are left as typed.
-function nmFix(raw){
-  const idx=nmIndex();
-  return nmText(raw).split(' ').map(w=>{
-    if(w.length<5 || !/^[a-z]+$/.test(w) || idx.vocab.has(w) || idx.df.has(nmStem(w)) || NM_STOP.has(w) || NM_COMMON.has(w)) return w;
-    const max=w.length>=8?2:1;
-    // Concern words first ("spores" → pores, not "sports"), then menu names.
-    for(const set of [idx.lex,idx.vocab]){ let best='',bd=9,tie=false;
-      set.forEach(v=>{ if(Math.abs(v.length-w.length)>max) return; const d=aiLev(w,v,max); if(d>max) return;
-        if(d<bd){ bd=d; best=v; tie=false; } else if(d===bd && v!==best) tie=true; });
-      if(best) return tie?w:best; }
-    return w;
-  }).join(' ');
-}
-const NM_LOW=/\b(add[- ]?on|extra|refill)\b|\b(lash|extension|gel|polish|nail)\w* removal\b/i;   // only first when asked for by name
-// Menu items whose NAME contains every meaningful word of the message.
-function nmMatch(text,kind){
-  const idx=nmIndex();
-  const q=[...new Set(nmWords(text).filter(w=>!NM_STOP.has(w) && idx.df.has(w)))];
-  if(!q.length || q.every(w=>NM_WEAK.has(w))) return [];
-  // A name only counts with a real name word: not a body place, not a describing word,
-  // and not part of a concern phrase ("acne scars", "hollow cheeks", "blow dry").
-  const cw=tagParse(text).cwords||new Set();
-  if(!q.some(w=>!NM_WEAK.has(w)&&!NM_GENERIC.has(w)&&!cw.has(w))) return [];
-  let hits=idx.items.filter(x=>(!kind||x.kind===kind) && q.every(w=>x.w.has(w)));
-  if(hits.length>12) return [];
-  const asked=nmText(text);
-  hits=hits.filter(x=>x.kind==='prod' || !NM_LOW.test(x.s.n) || NM_LOW.test(asked));
-  return hits;
-}
-// Arabic/Kurdish words are checked with aiSaidAny, which normalises spelling the same way as the message.
-const TAG_PRICE_EN=/\b(how much|price|prices|cost|costs|pricing)\b/, TAG_PRICE_W=['کم','بکم','سعر','اسعار','أسعار','بچند','بەچەند','چەندە','نرخ','نرخی'];
-const tagIsPrice=norm=>TAG_PRICE_EN.test(norm)||aiSaidAny(norm,TAG_PRICE_W);
-// Shop: product questions and categories.
-const TAG_PROD_EN=/\b(products?|shop|store|buy|sell|selling|sold|purchase)\b/, TAG_PROD_W=['منتج','منتجات','متجر','شراء','تبيعون','تبيعين','تبيع','بەرهەم','فرۆشگا','کڕین','دەفرۆشن','دەفرۆشیت'];
-const tagIsProd=norm=>TAG_PROD_EN.test(norm)||aiSaidAny(norm,TAG_PROD_W);
-const TAG_PCAT={
-  skincare:{words:['skincare','skin care','serum','serums','cream','creams','moisturiser','moisturizer','cleanser','toner','sunscreen','sun cream','spf','عناية بالبشرة','سيروم','كريم','مرطب','غسول','تونر','واقي شمس','سیرۆم','سێرۆم','کرێم','کرێمی خۆر'],own:['serum','serums','sunscreen','spf','cleanser','toner','moisturiser','moisturizer']},
-  makeup:{words:['makeup','make up','make-up','palette','brushes','brush set','setting spray','beauty blender','مكياج','ميكب','مکیاج','مەیکئەپ'],own:['palette','brushes','setting spray','beauty blender']},
-  'hair care':{words:['hair care','haircare','shampoo','conditioner','hair products','hair spray','شامبو','بلسم','شامپۆ'],own:['shampoo','conditioner']},
-  'hair fragrance':{words:['hair perfume','hair mist','hair fragrance','عطر شعر','بۆنی قژ'],own:['hair perfume','hair mist']},
-  'body care':{words:['body care','deodorant','body lotion','lotion','مزيل عرق','لوشن','لۆشن'],own:['deodorant','lotion']},
-  wellness:{words:['wellness products','yoga mat','yoga mats','electrolyte','electrolytes','hydration pack','حصيرة يوغا','ڕایەخی یۆگا'],own:['yoga mat','yoga mats','electrolyte','electrolytes']},
-  'wellness device':{words:['oura','ring','tracker','smart ring'],own:['oura','smart ring']},
-  activewear:{words:['activewear','active wear','sportswear','clothes','clothing','leggings','legging','sports bra','bra','top','tops','t-shirt','tshirt','t shirt','sweatshirt','sweatpants','sweatpant','jumpsuit','bolero','ملابس','ملابس رياضية','ليقنز','جلی وەرزش','جلوبەرگ','لێگینز'],own:['activewear','active wear','sportswear','clothes','clothing','leggings','legging','sports bra','t-shirt','tshirt','sweatshirt','sweatpants','sweatpant','jumpsuit','bolero','ملابس','ليقنز','لێگینز','جلی وەرزش','جلوبەرگ']},
-  'studio accessory':{words:['reformer cover','accessories','accessory'],own:['reformer cover']}
-};
 // Only products with an approved chatbot category; sold-out ones are shown, marked "Sold out".
 function tagProdOk(p){ return !!(p && p.active!==false && BRANDS[p.brand] && p.botCat); }
-/* "What makeup products do you have?", "leggings", "do you sell sunscreen?" → the shop.
-   Browse-only products (no primary concern) appear ONLY here. */
-function tagProductReply(raw,L,norm){
-  const T=TAG_T[L]||TAG_T.en;
-  const intent=tagIsProd(norm);
-  const cm=tagMatch(norm,Object.fromEntries(Object.entries(TAG_PCAT).map(([k,v])=>[k,v.words])));
-  const own=tagMatch(norm,Object.fromEntries(Object.entries(TAG_PCAT).map(([k,v])=>[k,v.own]))).keys;
-  const cats=intent?cm.keys:own;
-  const all=(STORE.products||[]).filter(tagProdOk);
-  let list=[], lead='';
-  if(cats.length){
-    list=all.filter(p=>cats.includes(p.botCat));
-    // Only some of a category asked for ("leggings", "sunscreen") → those by name, when the name says so.
-    const named=nmMatch(raw,'prod').map(x=>x.p).filter(p=>list.includes(p));
-    if(named.length) list=named;
-    lead=T.shopCat.replace('{c}',cats.map(c=>T.cats[c]||c).join(', '));
-  } else {
-    const named=nmMatch(raw,'prod').map(x=>x.p).filter(tagProdOk);
-    // A product named alone never replaces a treatment answer.
-    if(named.length && (intent || (!nmMatch(raw,'svc').length && !tagParse(raw).concerns.length))){ list=named; lead=T.shopNamed; }
-    else if(intent && !tagParse(raw).concerns.length){
-      const have=PROD_BOT_CATS.filter(c=>all.some(p=>p.botCat===c));
-      aiBubble('bot',aiTextHtml(T.shopWhich.replace('{cats}',have.map(c=>T.cats[c]||c).join(', '))));
-      return true;
-    }
-  }
-  if(!list.length){ if(!cats.length) return false; aiBubble('bot',aiTextHtml(T.shopNone)+aiWaLinks(AI_TEXT[L]||AI_TEXT.en)); return true; }
-  list=list.slice().sort((a,b)=>(numOr0(b.stock)>0?1:0)-(numOr0(a.stock)>0?1:0)||numOr0(a.sort)-numOr0(b.sort));
-  const extra=list.length-8;
-  const items=list.slice(0,8).map(p=>({kind:'prod',p}));
-  // More than 8: "…and 15 more — see all in the Shop" (opens the Shop on that brand + collection).
-  const brands=[...new Set(list.map(p=>p.brand))];
-  const more=extra>0?`<div style="margin:2px 0 6px;"><a href="#" class="rec-item" data-ai-shopcat="${attr(brands.length===1?brands[0]:'all')}|${attr(cats.length===1?cats[0]:'all')}">${esc(T.shopMore.replace('{n}',extra))}</a></div>`:'';
-  aiBubble('bot',`${aiTextHtml(lead)}<ol>${items.map(x=>tagProdLine(x)).join('')}</ol>${more}<span style="font-size:13px;color:var(--muted);">${esc(T.tapProd)}</span>`);
-  tagWire();
-  aiRemember([],[],items); aiCtx.shown=items; items.forEach(x=>aiCtx.seen.add(aiItemKey(x)));
-  return true;
-}
 // "Max 2 of one kind": the same device or product family (Morpheus8, HIFU, Botox, lasers…).
 // A family = versions of the SAME treatment: Morpheus8 versions, HIFU Face / Face + Neck,
 // the Allergan / Otesaly or female / male versions of one Botox, 30 / 60 min of one massage.
@@ -11278,57 +11661,12 @@ function tagCapFamilies(list,max){
   list.forEach(x=>{ const f=tagFamily(x); cnt[f]=(cnt[f]||0)+1; if(cnt[f]<=max){ last[f]=out.length; out.push({...x,more:false}); } else if(last[f]!=null) out[last[f]].more=true; });
   return out;
 }
-// Word in the message → which names go first ("frizzy" → Keratin, then Hair Botox).
-const TAG_PREF=[{q:/frizz/,n:/keratin/i,w:8},{q:/frizz/,n:/hair botox/i,w:4}];
 const TAG_SERVICE=['nail_care','hair_styling','hair_colour','lashes_brows','makeup','tanning','hair_removal'];
 const TAG_MEDICAL=/wellness|testing|dermatology|gyn|hair loss|botox|filler|booster|offer/i;
-function tagSearch(q){
-  const all=tagItems();
-  const M=q.concerns;
-  const words=aiNorm(q.text||'').split(' ').filter(w=>w.length>=3);
-  const nameBoost=x=>{ const nw=aiNorm(x.s.n).split(' '); return words.filter(w=>nw.includes(w)).length; };
-  const isLow=x=>NM_LOW.test(x.s.n);
-  const off=x=>svcIsOffer(x.s);
-  let areas=q.areas.slice();
-  const cand=all.filter(x=>!off(x)&&(x.t.pc.some(c=>M.includes(c))||x.t.sc.some(c=>M.includes(c))));
-  // Drop an area nothing matches ("hair" in "hair removal" isn't a place to treat).
-  if(areas.length && !cand.some(x=>x.t.bot==='recommend'&&x.t.pc.some(c=>M.includes(c))&&tagAreaOk(x,areas))) areas=[];
-  // "skin" means the face unless a body part was named.
-  if(areas.includes('face') && areas.length>1) areas=areas.filter(a=>a!=='face');
-  // No place named: leave out treatments for one specific body part (back, buttocks) when others fit.
-  const OTHER_PART=['back','buttocks'];
-  const okA0=x=>tagAreaOk(x,areas);
-  const someFace=!areas.length && cand.some(x=>x.t.bot==='recommend'&&x.t.pc.some(c=>M.includes(c))&&!OTHER_PART.includes(x.t.area));
-  const okA=x=>okA0(x)&&!(someFace&&OTHER_PART.includes(x.t.area));
-  // Hair, nails, lashes, makeup…: the salon's own services before medical/wellness ones.
-  const salon=M.length&&M.every(c=>TAG_CONCERNS['Hair / beauty'].includes(c)||c==='makeup'||c==='tanning')&&!M.includes('hair_loss');
-  const pref=x=>TAG_PREF.reduce((n,p)=>n+(p.q.test(q.norm||aiNorm(q.text||''))&&p.n.test(x.s.n)?p.w:0),0);
-  const score=x=>x.t.pc.filter(c=>M.includes(c)).length*10+nameBoost(x)*3+pref(x)-(isLow(x)?20:0)+(hasDiscount(x.s)?.5:0);
-  // Salon wishes (hair, nails, lashes, makeup): medical / wellness items go to "Also helps".
-  const med=x=>salon&&TAG_MEDICAL.test(x.s.cat||'');
-  let main=cand.filter(x=>x.t.bot==='recommend'&&x.t.pc.some(c=>M.includes(c))&&okA(x)&&!med(x)).map(x=>({...x,sc:score(x)}));
-  // Refills, extras, add-ons and removals only when asked for.
-  if(!NM_LOW.test(q.text||'') && main.some(x=>!isLow(x))) main=main.filter(x=>!isLow(x));
-  main=tagCollapse(main,all).sort((a,b)=>b.sc-a.sc||a.ord-b.ord);
-  main=tagCapFamilies(main,2);
-  const mainKeys=new Set(main.map(x=>(x.t.base||x.s.n).toLowerCase()));
-  main.forEach(x=>{ all.filter(y=>y.t.base&&tagIsPkgOf(y,x)).forEach(y=>mainKeys.add(y.t.base.toLowerCase())); });
-  // A treatment named like the request but not meant for it ("relaxing massage" → Lymphatic Drainage Massage) is left out.
-  const asked=nmWords(q.text||'').filter(w=>!NM_STOP.has(w)&&!NM_WEAK.has(w));
-  const lookAlike=x=>asked.some(w=>nmWords(x.s.n).includes(w));
-  let also=cand.filter(x=>x.t.bot==='recommend'&&(med(x)&&x.t.pc.some(c=>M.includes(c)) || !x.t.pc.some(c=>M.includes(c))&&x.t.sc.some(c=>M.includes(c))&&!lookAlike(x))&&okA(x)&&!mainKeys.has((x.t.base||x.s.n).toLowerCase())).map(x=>({...x,sc:(med(x)?5:0)+nameBoost(x)-(isLow(x)?20:0)}));
-  // Asking for a salon service (nails, hair, lashes, makeup…): no medical or wellness extras.
-  if(M.length && M.every(c=>TAG_SERVICE.includes(c))) also=also.filter(x=>!TAG_MEDICAL.test(x.s.cat||'') && !x.t.pc.some(c=>TAG_CONCERNS.Wellbeing.includes(c)));
-  also=tagCapFamilies(tagCollapse(also,all).sort((a,b)=>b.sc-a.sc||a.ord-b.ord),2);
-  const consult=cand.filter(x=>x.t.bot==='consult'&&x.t.pc.some(c=>M.includes(c)));
-  const assess=all.filter(x=>!off(x)&&x.t.bot==='assessment'&&(x.t.sc.some(c=>M.includes(c))||x.t.pc.some(c=>M.includes(c))));
-  if(q.cycle){ const h=all.find(x=>x.t.bot==='assessment'&&/hormone/i.test(x.s.n)); if(h&&!assess.includes(h)) assess.unshift(h); }
-  return {main,also,consult,assess,areas};
-}
 // Shop products and live offers for the same concerns: primary match first, then secondary.
 function tagExtras(M,areas,prefArea){
   const rank=(t)=>t.pc.some(c=>M.includes(c))?2:(t.sc.some(c=>M.includes(c))?1:0);
-  const areaFit=(area,name)=>!areas.length||areas.some(k=>{ const d=TAG_AREA_LEX[k]; return !d||d.areas.includes(area)||(d.name&&d.name.test(name)); });
+  const areaFit=(area,name)=>!areas.length||areas.some(k=>botAreaFit(area,name,k));
   const prods=(STORE.products||[]).filter(p=>tagProdOk(p)&&svcTags(p).pc.length)   // browse-only never
     .map((p,i)=>({kind:'prod',p,r:rank(svcTags(p)),a:(areaFit(p.area,p.n)?1:0)+(prefArea&&p.area===prefArea?1:0),st:numOr0(p.stock)>0?1:0,i})).filter(x=>x.r>0&&(!areas.length||x.a>0))
     .sort((a,b)=>b.r-a.r||b.a-a.a||b.st-a.st||numOr0(a.p.sort)-numOr0(b.p.sort)||a.i-b.i).slice(0,2);
@@ -11356,6 +11694,7 @@ function tagWire(){
     document.getElementById('aiOverlay').classList.remove('open');
     goto('detail');
   }));
+  last.querySelectorAll('[data-ai-ask]').forEach(el=>el.addEventListener('click',()=>{ aiRespond(el.dataset.aiAsk); }));
   last.querySelectorAll('[data-ai-shopcat]').forEach(el=>el.addEventListener('click',e=>{
     e.preventDefault(); const [b,c]=el.dataset.aiShopcat.split('|');
     document.getElementById('aiOverlay').classList.remove('open');
@@ -11380,98 +11719,6 @@ function tagExcerpt(desc,name){
   if(t.length>220){ const cut=t.slice(0,220); t=cut.slice(0,Math.max(cut.lastIndexOf('. ')+1,cut.lastIndexOf(' ')))+(cut.lastIndexOf('. ')>100?'':'…'); }
   return t;
 }
-/* The reply. Returns true when it answered (a list, a question, a price, or "none"). */
-function tagReply(raw,L,opts){
-  opts=opts||{};
-  const T=TAG_T[L]||TAG_T.en;
-  const q=tagParse(raw);
-  if(opts.concerns){ q.concerns=opts.concerns.slice(); q.needArea=false; }
-  const norm=q.norm;
-  const price=tagIsPrice(norm);
-  // Answering our question "face, body, hair…?" / "what would you like help with?"
-  const pend=aiCtx.tagAsk; aiCtx.tagAsk=null;
-  if(pend){
-    if(pend.kind==='area' && q.areas.length && !q.concerns.length){
-      q.concerns=q.areas.includes('hair')?['hair_care']:['skin_hydration']; q.needArea=false;
-    } else if(pend.kind==='concern' && q.concerns.length && !q.areas.length){ q.areas=pend.areas||[]; }
-  }
-  // Treatments asked for by name.
-  let named=opts.noNames?[]:nmMatch(raw,'svc');
-  // A "strong" name word is one that isn't a body place or part of a concern phrase ("ultimate", "profhilo", "engagement").
-  const strongW=nmWords(raw).filter(w=>!NM_STOP.has(w)&&!NM_WEAK.has(w)&&!NM_GENERIC.has(w)&&!(q.cwords&&q.cwords.has(w)));
-  const isStrong=x=>{ const w=x.w||new Set(nmWords(x.s.n)); return strongW.some(k=>w.has(k)); };
-  // Offers come up by name only when named for real ("the ultimate glow"), otherwise by their tags.
-  const namedOffers=named.filter(x=>svcIsOffer(x.s)&&isStrong(x));
-  named=named.filter(x=>!svcIsOffer(x.s));
-  if(q.needArea && !q.concerns.length && !named.length){ aiBubble('bot',aiTextHtml(T.askArea)); aiCtx.tagAsk={kind:'area'}; return true; }
-  if(!q.concerns.length && !q.cycle && !named.length && !namedOffers.length){
-    // A place without a wish ("something for my face") → one short question.
-    if(q.areas.length && (opts.areaOnlyAsk || TAG_GENERIC.test(q.norm))){ aiBubble('bot',aiTextHtml(T.askConcern)); aiCtx.tagAsk={kind:'concern',areas:q.areas}; return true; }
-    return false;
-  }
-  const all=tagItems();
-  // Named treatments first, one line per base treatment.
-  const nRank=x=>(x.t.base?1:0);
-  let nMain=tagCollapse(named.filter(x=>x.t.bot!=='consult').map(x=>({...x,sc:-nRank(x)})),all).sort((a,b)=>b.sc-a.sc||a.ord-b.ord);
-  const nConsult=named.filter(x=>x.t.bot==='consult');
-  const r=q.concerns.length||q.cycle?tagSearch({concerns:q.concerns,areas:q.areas,text:raw,cycle:q.cycle}):{main:[],also:[],consult:[],assess:[],areas:[]};
-  const key=x=>(x.t.base||x.s.n).toLowerCase();
-  const nKeys=new Set(nMain.map(key));
-  // The named treatments already answer the wish ("I want a manicure", "full body laser") → only those.
-  const nAll=nMain.concat(namedOffers);
-  const covered=nAll.some(isStrong) && q.concerns.every(c=>nAll.some(x=>x.t.pc.includes(c)||x.t.sc.includes(c)));
-  let main=(covered?nMain:nMain.concat(r.main.filter(x=>!nKeys.has(key(x))))).slice(0,6);
-  const mKeys=new Set(main.map(key));
-  const also=r.also.filter(x=>!mKeys.has(key(x))).slice(0,3);
-  const consult=nConsult.concat(r.consult.filter(x=>!nConsult.some(y=>y.id===x.id)));
-  const assess=nMain.length?[]:r.assess;
-  // Shop + offers follow a concern question (not "how much is X" / one treatment by name).
-  const ex=q.concerns.length?tagExtras(q.concerns,r.areas||[],(main[0]&&main[0].t.area)||''):{prods:[],offers:[]};
-  let offers=namedOffers.concat(ex.offers.filter(x=>!namedOffers.some(y=>y.id===x.id))).slice(0,2);
-  const prods=ex.prods;
-  if(!main.length && !also.length && !consult.length && !assess.length && !offers.length){
-    aiBubble('bot',aiTextHtml(T.none)+aiWaLinks(AI_TEXT[L]||AI_TEXT.en)); return true;
-  }
-  let html='';
-  // One treatment asked for by name (or its price): answer it directly.
-  const single=(nAll.length===1 && !nConsult.length && covered) ? nAll[0] : ((nConsult.length===1 && !nAll.length && !q.concerns.length)?nConsult[0]:null);
-  if(single && single.t.bot!=='consult'){
-    const pr=fmtMoney(effectivePrice(single.s));
-    html+=aiTextHtml(T.priceLead.replace('{name}',single.s.n).replace('{price}',pr).replace('{brand}',BRANDS[single.b].name))+(single.pkgs?` <span style="color:var(--muted);">(${esc(T.packages)})</span>`:'')+'<br>';
-    if(!price){ const ex2=tagExcerpt(single.s.desc,single.s.n); if(ex2) html+=`<span style="font-size:14px;">${esc(ex2)}</span><br>`; }
-    html+=`<ol>${tagLine({...single,pkgs:false},T)}</ol>`;
-    main=main.filter(x=>x!==single && x.id!==single.id);
-    if(main.length) html+=`<b>${esc(T.main)}</b><ol>${main.map(x=>tagLine(x,T)).join('')}</ol>`;
-  } else if(single){
-    const ex2=tagExcerpt(single.s.desc,single.s.n);
-    html+=`<b>${esc(single.s.n)}</b> <span style="color:var(--muted);">— ${esc(BRANDS[single.b].name)}</span><br>${ex2?esc(ex2)+'<br>':''}${esc(T.consultLine.replace('{names}',single.s.n))}<br>${tagConsultBtn([single.s.n],T)}<br>`;
-  } else {
-    const lead=nMain.length?T.leadMany:((L==='en'&&q.concerns.length===1&&TAG_LABEL[q.concerns[0]])?T.leadOne.replace('{c}',TAG_LABEL[q.concerns[0]]):T.leadMany);
-    if(main.length||also.length) html+=`${aiTextHtml(price&&main.length?T.priceList:lead)}<br>`;
-    if(assess.length){ const a=assess[0]; html+=`<b>${esc(T.first)}</b><ol>${tagLine({...a,pkgs:false},T)}</ol>`; }
-    if(main.length) html+=`<b>${esc(T.main)}</b><ol>${main.map(x=>tagLine(x,T)).join('')}</ol>`;
-  }
-  if(!single){
-    if(also.length) html+=`<b>${esc(T.also)}</b><ol>${also.map(x=>tagLine(x,T)).join('')}</ol>`;
-    if(consult.length){
-      const names=consult.map(x=>x.s.n);
-      html+=`<b>${esc(T.consult)}</b><br>${esc(T.consultLine.replace('{names}',names.join(', ')))}<br>${tagConsultBtn(names,T)}<br>`;
-    }
-  }
-  if(prods.length && !single) html+=`<b>${esc(T.shop)}</b><ol>${prods.map(tagProdLine).join('')}</ol>`;
-  if(single) offers=[];
-  if(offers.length) html+=`<b>${esc(T.offers)}</b><ol>${offers.map(x=>tagLine({...x,pkgs:false,more:false},T)).join('')}</ol>`;
-  const onlyProds=!single&&!main.length&&!also.length&&!consult.length&&!assess.length&&!offers.length&&prods.length;
-  html+=`<span style="font-size:13px;color:var(--muted);">${esc(onlyProds?T.tapProd:T.tap)}</span>`;
-  aiBubble('bot',html);
-  tagWire();
-  const shown=[...(single?[single]:[]),...(assess.slice(0,1)),...main,...also,...offers];
-  aiRemember([],shown.concat(r.main.slice(6)),prods);
-  aiCtx.shown=shown.concat(prods); aiCtx.shown.forEach(x=>aiCtx.seen.add(aiItemKey(x)));
-  aiCtx.tagLast={q,r};
-  return true;
-}
-
 /* Wedding / party plans: one or two treatments per step, chosen from the tags
    (never descriptions). The preferred names only decide the ORDER inside a step;
    if a name isn't on the menu any more, the next tagged treatment is used. */
@@ -11514,123 +11761,6 @@ function tagPlanReply(kind,L,intro,raw){
   aiRemember([],shown,[]); aiCtx.shown=shown; shown.forEach(x=>aiCtx.seen.add(aiItemKey(x)));
   return true;
 }
-const AI_PLAN_INTRO={wedding:(AI_TOPICS.find(t=>t.id==='wedding')||{}).say||{},party:(AI_TOPICS.find(t=>t.id==='party')||{}).say||{}};
-// A wedding or a party → a step-by-step plan. "Engagement" alone is not a wedding.
-const TAG_PLAN_RE={
-  wedding:/\b(wedding|weddings|bride|bridal|marry|marriage|getting married)\b/,
-  party:/\b(party|parties|night out|gala)\b/
-};
-const TAG_PLAN_W={wedding:['عرس','زفاف','عروس','بووک','زەماوەند','شایی'],party:['حفلة','حفله','سهرة','پارتی','ئاهەنگ']};
-function aiReply(text){
-  const L=aiLang(), T=AI_TEXT[L];
-  const raw=String(text||'');
-  const norm=aiNorm(typeof latinDigits==='function'?latinDigits(raw):raw);
-  const I=aiIntents(norm);
-  if(/[😂🤣😆😹]/u.test(raw)) I.add('laugh');
-  if(/[❤💛💖💕😍🥰😘👍]/u.test(raw)) I.add('compliment');
-  // General questions (offers, booking, contact)
-  const info=AI_INFO.find(i=>i.keys.some(k=>aiHas(norm,k)));
-  const factAsked=AI_FACTS.some(id=>I.has(id));
-  const tq=tagParse(raw);
-  // Treatments / products named in the message (ignored for fact questions like hours or points).
-  const named=factAsked?[]:nmMatch(raw);
-  const wantsProducts=tagIsProd(norm);
-  const fresh=!!(tq.concerns.length||named.length||wantsProducts||tq.cycle);   // a new subject was mentioned
-  const mode=aiCtx.mode; aiCtx.mode='';
-  const bot=html=>aiBubble('bot',html);
-  const say=(key,vars)=>aiTextHtml(aiSay(L,key,vars));
-
-  // 1) "My name is …"
-  if(I.has('name')){
-    const nm=aiGrabName(raw);
-    if(nm){ aiCtx.name=nm; if(!fresh && !info){ bot(say('name',{name:nm})); return; } }
-  }
-  // 2) Something went wrong → straight to a person
-  if(I.has('complaint')){ bot(say('complaint')+aiWaAll()); return; }
-  if(I.has('human') && !fresh){ bot(say('human')+aiWaAll()); return; }
-  // 2b) A wedding or a party → a plan from the tags.
-  { const kind=Object.keys(TAG_PLAN_RE).find(k=>TAG_PLAN_RE[k].test(norm)||aiSaidAny(norm,TAG_PLAN_W[k]));
-    if(kind){ const intro=(AI_PLAN_INTRO[kind]||{})[L]||(AI_PLAN_INTRO[kind]||{}).en||''; if(tagPlanReply(kind,L,intro,raw)) return; } }
-  // 2c) The shop: categories ("what makeup do you sell?") and products by name ("leggings").
-  if(!factAsked && tagProductReply(raw,L,norm)) return;
-  // 2d) Treatments: by name, by concern (tags only), prices.
-  if((tq.concerns.length||tq.needArea||tq.cycle||named.length||(aiCtx.tagAsk&&tq.areas.length)||(tq.areas.length&&TAG_GENERIC.test(tq.norm))) && tagReply(raw,L,{noNames:factAsked})) return;
-  // 3) The answer to "how are you?"
-  if(!fresh && mode==='howru'){
-    if(I.has('notgood')){ bot(say('notgood')); tagReply('',L,{concerns:['relaxation'],noNames:true}); return; }
-    if(I.has('fine')||I.has('thanks')||I.has('yes')){ bot(say('fine')); return; }
-  }
-  // 4) Follow-ups on the last answer: cheaper, more, how much, how long, the first one…
-  if(!fresh && !I.has('unsure') && aiFollowUp(norm,I,L,T)) return;
-  // 5) Simple facts (hours, location, points, currency, language, account, payment…)
-  const facts=AI_FACTS.filter(id=>I.has(id) && !(id==='brands' && fresh)).slice(0,2);
-  if(facts.length && (I.has('greet')||I.has('howru'))) bot(say('greetShort'));
-  facts.forEach(id=>{ const h=aiFact(id,L); if(h) bot(h); });
-  if(facts.length) return;
-  // 5b) Questions about pain, results, age, parking — honest answer + a person to ask
-  const notes=['pain','results','kids','parking'].filter(id=>I.has(id));
-  if(notes.length){ bot(say(notes[0])+aiWaLinks(T)); return; }
-  // 5c) Home visits, events, first visit, birthdays
-  if(I.has('homevisit')){ bot(say('homevisit')+aiHomeBtn(L)); return; }
-  if(I.has('events')){ aiShowEvents(L,T); return; }
-  if(I.has('firsttime') && !info){ bot(say('firsttime')); return; }
-  if(I.has('birthday') && !info){ bot(say('birthday')); tagReply('',L,{concerns:['relaxation','dull_skin'],noNames:true}); return; }
-  // 6) Small talk
-  if(!info){
-    if(I.has('notgood')){ bot(say('notgood')); tagReply('',L,{concerns:['relaxation'],noNames:true}); return; }
-    if(I.has('howru')){ bot(say('howru')); aiCtx.mode='howru'; return; }
-    if(I.has('who')){ bot(say('who')); return; }
-    if(I.has('help')){ bot(say('help')); return; }
-    if(I.has('joke')){ bot(say('joke')); return; }
-    if(I.has('unsure')){
-      const fav=aiFavourites();
-      bot(say('unsure'));
-      aiRemember([],fav.svc.concat(aiAllSvc().filter(x=>!fav.svc.some(f=>f.b===x.b&&f.id===x.id))),aiAllProd());
-      aiShowRecs(fav.svc,fav.prod,T);
-      return;
-    }
-    if(I.has('thanks')){ bot(say('thanks')); return; }
-    if(I.has('bye')){ bot(say('bye')); return; }
-    if(I.has('laugh')){ bot(say('laugh')); return; }
-    if(I.has('compliment')){ bot(say('compliment')); return; }
-    if(I.has('greet')){ bot(say('greet')); return; }
-    if(I.has('yes')){ bot(say('yes')); return; }
-    if(I.has('no')){ bot(say('no')); return; }
-  }
-  if(info && info.kind==='deals'){ aiShowDeals(L); return; }
-  if(false){
-    const hadEvents=aiShowEvents(L,T,true);
-    const deals=[];
-    Object.keys(BRANDS).forEach(b=>svcList(b).forEach(s=>{ const tb=svcTags(s).bot; if(hasDiscount(s)&&tb!=='remove'&&tb!=='consult'&&!svcEnded(s)) deals.push({kind:'svc',b,id:s.id,s}); }));
-    const dprods=(STORE.products||[]).filter(p=>p.active!==false&&hasDiscount(p)).map(p=>({kind:'prod',p}));
-    if(deals.length||dprods.length){
-      bot(esc(T.deals));
-      aiRemember([],deals,dprods);
-      aiShowRecs(deals.slice(0,4),dprods.slice(0,3),T);
-    } else {
-      const fav=aiFavourites();
-      if(!hadEvents) bot(esc(T.noDeals));
-      aiRemember([],aiAllSvc(),aiAllProd());
-      aiShowRecs(fav.svc,fav.prod,T);
-    }
-    return;
-  }
-  if(info && (info.kind==='booking'||info.kind==='contact')){
-    bot(esc(info.kind==='booking'?T.booking:T.contact)+(info.kind==='contact'?aiWaAll():aiWaLinks(T)));
-    return;
-  }
-  // A place without a wish ("something for my face") → one short question.
-  if(tagReply(raw,L,{areaOnlyAsk:true})) return;
-  // Nothing understood: try again with small spelling slips fixed ("large spores" → pores, "profilo" → profhilo).
-  const fixed=nmFix(raw);
-  if(fixed!==nmText(raw)){
-    if(tagProductReply(fixed,L,aiNorm(fixed))) return;
-    if(tagReply(fixed,L)) return;
-  }
-  // Still nothing: ask, and offer the team on WhatsApp.
-  const TT=TAG_T[L]||TAG_T.en;
-  bot(aiTextHtml(TT.clarify)+aiWaLinks(T));
-}
 /* Live offers and events (Admin → Offers): tapping one opens that business's Offers tab. */
 function aiEventItems(){ return (STORE.offers||[]).filter(o=>o.kind!=='curated'&&isLiveItem(o)).sort(byDisplayOrder); }
 function aiEventLines(list){
@@ -11656,7 +11786,8 @@ function aiShowEvents(L,T,quiet){
 function aiShowDeals(L){
   const TT=TAG_T[L]||TAG_T.en;
   const deals=[];
-  Object.keys(BRANDS).forEach(b=>(svcList(b)||[]).forEach((s,i)=>{ const t=svcTags(s); if(hasDiscount(s)&&t.bot!=='remove'&&t.bot!=='consult'&&!svcEnded(s)) deals.push({kind:'svc',b,id:s.id,s,t,ord:i,off:svcIsOffer(s)?0:1}); }));
+  // Only real offers (an offer category or a "Show until" date) with a discount that is on today.
+  Object.keys(BRANDS).forEach(b=>(svcList(b)||[]).forEach((s,i)=>{ const t=svcTags(s); if(svcIsOffer(s)&&hasDiscount(s)&&t.bot!=='remove'&&!svcEnded(s)) deals.push({kind:'svc',b,id:s.id,s,t,ord:i,off:0}); }));
   deals.sort((a,b)=>a.off-b.off||a.ord-b.ord);
   const dprods=(STORE.products||[]).filter(p=>tagProdOk(p)&&hasDiscount(p)).map(p=>({kind:'prod',p}));
   const ev=aiEventItems();
@@ -11671,6 +11802,7 @@ function aiShowDeals(L){
   html+=`<span style="font-size:13px;color:var(--muted);">${esc(deals.length||ev.length?TT.tap:TT.tapProd)}</span>`;
   aiBubble('bot',html); tagWire(); aiWireEvents();
   aiRemember([],deals,dprods); aiCtx.shown=deals.concat(dprods);
+  botLast={action:'offers',concerns:[],areas:[],items:deals.map(x=>({sec:'Offers',n:x.s.n})).concat(dprods.map(x=>({sec:'From the shop',n:x.p.n}))).concat(ev.map(o=>({sec:'Also happening',n:o.t}))),chips:[]};
 }
 function aiHomeBtn(L){
   const lbl=t('homeServices');
