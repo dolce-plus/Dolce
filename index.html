@@ -1151,6 +1151,7 @@
   .date-chip-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;}
   .date-chip{flex:none;width:50px;padding:8px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);text-align:center;display:flex;flex-direction:column;gap:2px;}
   .date-chip .dow{font-size:11.5px;color:var(--muted);text-transform:uppercase;font-weight:700;letter-spacing:.3px;}
+  .date-chip .mon{font-size:10.5px;font-weight:700;color:var(--gold-dark,#8a6a3b);line-height:1.1;}
   .date-chip .day{font-size:15px;font-weight:700;font-family:var(--display);}
   .date-chip.active{background:var(--ink);border-color:var(--ink);}
   .date-chip.active .dow{color:rgba(255,255,255,.65);}
@@ -4417,6 +4418,8 @@ function confirmTap(btn,label){
   setTimeout(()=>{ if(btn.isConnected && btn.dataset.armed==='1'){ btn.dataset.armed=''; btn.innerHTML=old; btn.classList.remove('armed'); } },4000);
   return false;
 }
+// How far ahead clients can book (and move a booking): two months.
+const BOOK_DAYS_AHEAD=60;
 function upcomingDates(n){
   const out=[]; const base=new Date(); base.setHours(0,0,0,0);
   for(let i=0;i<n;i++){ const d=new Date(base); d.setDate(base.getDate()+i); out.push(d); }
@@ -4478,7 +4481,10 @@ function availableTimesForDate(brand,dateStr,dObj,svcId){
 // open slot the first time you land here, and reassigns if the previously
 // selected slot has since been taken (e.g. by a WhatsApp booking).
 function ensureBookingSelection(){
-  const dates=upcomingDates(14);
+  // An offer with "Show until" can only be booked up to that day.
+  const cs=(svcList(currentBrand)||[]).find(x=>x.id===currentService);
+  let dates=upcomingDates(BOOK_DAYS_AHEAD);
+  if(cs&&cs.until){ const lim=dates.filter(d=>isoOf(d)<=String(cs.until).slice(0,10)); if(lim.length) dates=lim; }
   const usable=d=>availableTimesForDate(currentBrand,fmtDate(d),d).some(s=>!s.taken&&!s.past);
   if(!selectedDateObj || !dates.some(d=>sameDay(d,selectedDateObj)) || !dayHours(currentBrand,selectedDateObj))
     selectedDateObj=dates.find(usable)||dates.find(d=>dayHours(currentBrand,d))||dates[0];
@@ -5232,10 +5238,12 @@ function renderBooking(){
   const dateStr=fmtDate(selectedDateObj);
   const slots=availableTimesForDate(currentBrand,dateStr,selectedDateObj);
   const dayOpen=!!dayHours(currentBrand,selectedDateObj);
-  const dateChips=dates.map(d=>{
+  // With two months of days, the month is shown on the first day and on each 1st.
+  const monLbl=d=>{ try{ return d.toLocaleDateString(lang==='ar'?'ar-IQ':lang==='ku'?'ckb-IQ':'en-US',{month:'short'}); }catch(e){ return d.toLocaleDateString('en-US',{month:'short'}); } };
+  const dateChips=dates.map((d,i)=>{
     const off=!dayHours(currentBrand,d);
     return `<button class="date-chip ${sameDay(d,selectedDateObj)?'active':''} ${off?'off':''}" ${off?'disabled':''} data-date="${d.toISOString()}">
-      <span class="dow">${fmtDow(d)}</span><span class="day">${d.getDate()}</span>${off?`<span class="off-tag">${t('closedTag')}</span>`:''}
+      ${i===0||d.getDate()===1?`<span class="mon">${esc(monLbl(d))}</span>`:'<span class="mon">&nbsp;</span>'}<span class="dow">${fmtDow(d)}</span><span class="day">${d.getDate()}</span>${off?`<span class="off-tag">${t('closedTag')}</span>`:''}
     </button>`;}).join('');
   const timeChips=slots.filter(sl=>!sl.past).map(sl=>`
     <button class="time-chip ${sl.time===selectedTime?'active':''} ${sl.taken?'taken':''}" ${sl.taken?'disabled':''} data-time="${sl.time}">${sl.time}${sl.taken?` · ${t('bookedTag')||'Booked'}`:''}</button>`).join('');
@@ -5511,7 +5519,7 @@ function clientChangeHtml(b){
     // Only times far enough ahead (the same cutoff the server checks).
     const earliest=Date.now()+STORE.settings.clientChanges.cutoffHours*3600e3;
     const okSlots=(d)=>availableTimesForDate(b.brand,fmtDate(d),d,b.serviceId).filter(x=>!x.past&&!x.taken&&bookingTime({date:fmtDate(d),time:x.time})>=earliest);
-    const dates=upcomingDates(14).filter(d=>dayHours(b.brand,d)&&okSlots(d).length);
+    const dates=upcomingDates(BOOK_DAYS_AHEAD).filter(d=>dayHours(b.brand,d)&&okSlots(d).length);
     if(!clMoveDate || !dates.some(d=>sameDay(d,clMoveDate))) clMoveDate=dates[0]||null;
     const slots=clMoveDate?okSlots(clMoveDate):[];
     if(!slots.some(x=>x.time===clMoveTime)) clMoveTime=slots[0]?slots[0].time:null;
