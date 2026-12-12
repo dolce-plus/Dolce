@@ -10,6 +10,7 @@ def lev(a,b):
     prev=cur
   return prev[-1]
 def found(want,names):
+  if not re.search(r'[A-Za-z0-9]{2}',want.replace('$t$','')) and '$' in want: return any(want in n for n in names)
   w=sq(want)
   return any(w in sq(n) or (len(w)>=8 and lev(w,sq(n)[:len(w)+2])<=2) for n in names)
 def toks(a): return set(re.split(r'[\s/+]+',(a or '').lower()))-{''}
@@ -36,10 +37,15 @@ for t in tests:
     if not found(m,names): fails.append('missing: '+m)
   for m in [x.strip() for x in t['Must NOT show'].split(';') if x.strip()]:
     if found(m,names): fails.append('should not show: '+m)
+  fr=(t.get('First result must be') or '').strip()
+  if fr:
+    items=b.get('items') or []
+    first=items[0]['n'] if items else '(nothing)'
+    if not found(fr,[first]): fails.append(f'first result is {first} (expected {fr})')
   txt=re.sub(r'\s+',' ',H.unescape(re.sub('<[^>]+>',' ',r.get('html',''))))
   if 'Tap any item' in txt: fails.append('old footer')
   actual=f"{act} | concerns: {', '.join(gc) or '-'} | areas: {', '.join(b.get('areas') or []) or '-'} | " + ' | '.join(f"{i['sec']}: {i['n']}" for i in (b.get('items') or [])[:12]) + (f" | chips: {', '.join(b.get('chips'))}" if b.get('chips') else '')
-  rows.append({'n':n,'msg':t['Client message'],'expected':f"{t['Expected action']} | {t['Expected concern(s)']} | {ea} | must: {t['Must show (at least these)']} | not: {t['Must NOT show']}",'actual':actual,'fails':fails})
+  rows.append({'n':n,'msg':t['Client message'],'expected':f"{t['Expected action']} | {t['Expected concern(s)']} | {ea} | must: {t['Must show (at least these)']} | not: {t['Must NOT show']}"+(f" | first: {fr}" if fr else ''),'actual':actual,'fails':fails})
   if not fails: ok+=1
 print(f'{ok}/{len(rows)} passed')
 for x in rows:

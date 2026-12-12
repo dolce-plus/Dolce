@@ -3626,7 +3626,7 @@ update public.products set name = $t$SA Makeup Brush Set (11 Pcs)$t$ where id = 
 update public.products set name = $t$Wet Brush Go Green Curl Detangler$t$ where id = $t$pmvgwh9h9bb875030$t$;
 update public.products set name = $t$SkinCeuticals C E Ferulic Face Serum$t$ where id = $t$pmue8f2mq9756e1f2$t$;
 update public.products set name = $t$SkinCeuticals A.G.E. Interrupter Advanced Face Cream$t$ where id = $t$pmue8oqt9edd24c43$t$;
-update public.products set name = $t$Medik8 Advanced Day Total Protect Face Cream$t$, description = $t$$t$ where id = $t$pmue98le35aec7807$t$;
+update public.products set name = $t$Medik8 Advanced Day Total Protect Face Cream$t$, description = '' where id = $t$pmue98le35aec7807$t$;
 update public.products set name = $t$Medik8 Balance Moisturizer + Glycolic Acid Activator$t$ where id = $t$pmuea7t4xde31069b$t$;
 update public.products set name = $t$SkinCeuticals Advanced Brightening Sunscreen SPF 50$t$ where id = $t$pmvz7rw1jbe02e87a$t$;
 update public.products set name = $t$SkinCeuticals Advanced Brightening Sunscreen SPF 30$t$ where id = $t$pmvz7vz20e309b5d5$t$;
