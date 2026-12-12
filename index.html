@@ -11027,6 +11027,7 @@ const TAG_T={
       consultLine:'We offer {names}. Our doctor needs to see you first, so this is booked as a consultation.',bookConsult:'Book a consultation',
       packages:'session packages available',none:'I couldn\'t find a treatment for that in our menu. Our team will gladly help you directly:',tap:'Tap any treatment to see details and book.',
       leadOne:'Here is what we offer for {c}:',leadMany:'Here is what we offer:',
+      tapProd:'Tap any product to see details.',shopMore:'…and {n} more — see all in the Shop',happening:'Also happening',dealsLead:'Here are our current offers:',
       more:'more options available',shop:'From the shop',offers:'Offers',priceLead:'{name} is {price} at {brand}.',priceList:'Here are the prices:',
       clarify:'I\'m not sure I understood. Could you tell me the treatment name, or what you\'d like to improve (for example acne, dry skin or hair removal)? Or message our team:',
       shopCat:'Here is our {c} in the shop:',shopNamed:'Here is what we have in the shop:',shopWhich:'In our shop we have {cats}. Which would you like to see?',shopNone:'We don\'t have that in the shop right now. Our team can help:',
@@ -11036,6 +11037,7 @@ const TAG_T={
       consultLine:'نقدّم {names}. يجب أن يراك الطبيب أولاً، لذلك يُحجز كاستشارة.',bookConsult:'احجز استشارة',
       packages:'تتوفر باقات جلسات',none:'لم أجد علاجاً لذلك في قائمتنا. يسعد فريقنا بمساعدتك مباشرة:',tap:'اضغط على أي علاج لرؤية التفاصيل والحجز.',
       leadOne:'هذا ما نقدّمه:',leadMany:'هذا ما نقدّمه:',
+      tapProd:'اضغط على أي منتج لرؤية التفاصيل.',shopMore:'…و{n} أخرى — شاهدي الكل في المتجر',happening:'فعاليات قادمة',dealsLead:'هذه عروضنا الحالية:',
       more:'تتوفر خيارات أخرى',shop:'من المتجر',offers:'العروض',priceLead:'سعر {name} هو {price} في {brand}.',priceList:'هذه الأسعار:',
       clarify:'لم أفهم تماماً. هل يمكنك كتابة اسم العلاج، أو ما الذي تودين تحسينه (مثلاً حب الشباب، جفاف البشرة أو إزالة الشعر)؟ أو راسلي فريقنا:',
       shopCat:'هذه منتجات {c} في متجرنا:',shopNamed:'هذا ما لدينا في المتجر:',shopWhich:'في متجرنا: {cats}. ماذا تودين أن تري؟',shopNone:'هذا غير متوفر في المتجر حالياً. فريقنا يساعدك:',
@@ -11045,6 +11047,7 @@ const TAG_T={
       consultLine:'ئێمە {names} پێشکەش دەکەین. پێویستە سەرەتا دکتۆر بتبینێت، بۆیە وەک ڕاوێژ حجز دەکرێت.',bookConsult:'حجزی ڕاوێژ',
       packages:'پاکێجی چەند دانیشتن هەیە',none:'لە لیستەکەماندا چارەسەرێکم بۆ ئەوە نەدۆزییەوە. تیمەکەمان بە خۆشحاڵییەوە ڕاستەوخۆ یارمەتیت دەدات:',tap:'کرتە لە هەر چارەسەرێک بکە بۆ وردەکاری و حجزکردن.',
       leadOne:'ئەمە ئەوەیە کە پێشکەشی دەکەین:',leadMany:'ئەمە ئەوەیە کە پێشکەشی دەکەین:',
+      tapProd:'کرتە لە هەر بەرهەمێک بکە بۆ بینینی وردەکاری.',shopMore:'…و {n}ی تر — هەمووی لە فرۆشگا ببینە',happening:'هەروەها ڕوودەدات',dealsLead:'ئەمە ئۆفەرەکانی ئێستامانە:',
       more:'بژاردەی تریش هەیە',shop:'لە فرۆشگاکە',offers:'ئۆفەرەکان',priceLead:'نرخی {name} {price}ە لە {brand}.',priceList:'ئەمە نرخەکانە:',
       clarify:'باش تێنەگەیشتم. دەتوانیت ناوی چارەسەرەکە بنووسیت، یان چیت دەوێت باشتر بێت (بۆ نموونە زیپکە، وشکی پێست یان لابردنی موو)؟ یان نامە بۆ تیمەکەمان بنێرە:',
       shopCat:'ئەمە بەرهەمەکانی {c}ە لە فرۆشگاکەمان:',shopNamed:'ئەمە ئەوەیە کە لە فرۆشگاکەدا هەمانە:',shopWhich:'لە فرۆشگاکەماندا {cats} هەیە. کامیان دەتەوێت ببینیت؟',shopNone:'ئێستا ئەوە لە فرۆشگاکەدا نییە. تیمەکەمان یارمەتیت دەدات:',
@@ -11107,14 +11110,30 @@ function tagAreaOk(x,areaKeys){
     return d.name?d.name.test(x.s.n):true; });
 }
 // Show each base treatment once ("packages available" when it has packages).
+/* One line per treatment. A package (base_treatment set) is never its own result:
+   it becomes "session packages available" on its single treatment. A package whose
+   single doesn't exist (e.g. "CPL … (3 Sessions)") stays, as it's the only way to book it. */
+function tagIsPkgOf(pkg,single){
+  const base=String(pkg.t.base||'').trim(), n=String(single.s.n||'').trim();
+  if(!base) return false;
+  if(aiNorm(n)===aiNorm(base)) return true;
+  return n.toLowerCase().startsWith(base.toLowerCase()) && /^\s*\(/.test(n.slice(base.length));
+}
 function tagCollapse(list,all){
-  const groups=new Map();
-  list.forEach(x=>{ const k=(x.t.base||x.s.n).toLowerCase(); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(x); });
-  const out=[];
-  groups.forEach((g,k)=>{
-    const fam=all.filter(y=>(y.t.base||y.s.n).toLowerCase()===k || y.s.n.toLowerCase()===k);
-    const base=fam.find(y=>y.s.n.toLowerCase()===k && y.t.bot==='recommend')||g[0];
-    out.push({...base,sc:Math.max(...g.map(y=>y.sc||0)),pkgs:fam.length>1});
+  const out=[], seen=new Set();
+  const add=(x,sc)=>{ const k=x.b+'|'+x.id; if(seen.has(k)){ const o=out.find(y=>y.b+'|'+y.id===k); if(o) o.sc=Math.max(o.sc||0,sc||0); return; }
+    seen.add(k); out.push({...x,sc:sc||0,pkgs:all.some(y=>y.t.base&&tagIsPkgOf(y,x))}); };
+  list.forEach(x=>{
+    if(!x.t.base){ add(x,x.sc); return; }
+    const single=all.find(y=>!y.t.base&&tagIsPkgOf(x,y));
+    if(single){ add(single,x.sc); return; }
+    // No single of that name (e.g. "Yoga - 1 / 4 / 8 sessions", all marked "Yoga"): show the
+    // 1-session (or cheapest) one, with "session packages available" if there are others.
+    const fam=all.filter(y=>y.t.base&&aiNorm(y.t.base)===aiNorm(x.t.base));
+    const rep1=fam.slice().sort((a,b)=>(/\b1 session\b/i.test(b.s.n)?1:0)-(/\b1 session\b/i.test(a.s.n)?1:0)||numOr0(a.s.price)-numOr0(b.s.price))[0]||x;
+    const k=rep1.b+'|'+rep1.id;
+    if(seen.has(k)){ const o=out.find(y=>y.b+'|'+y.id===k); if(o) o.sc=Math.max(o.sc||0,x.sc||0); return; }
+    seen.add(k); out.push({...rep1,sc:x.sc||0,pkgs:fam.length>1});
   });
   return out;
 }
@@ -11127,7 +11146,9 @@ function nmStem(w){ if(w.length>4&&/ies$/.test(w)) return w.slice(0,-3)+'y'; if(
 function nmText(s){ let t=aiNorm(s); NM_SYN.forEach(([re,r])=>{ t=t.replace(re,r); }); return t; }
 function nmWords(s){ return nmText(s).split(' ').filter(Boolean).map(nmStem); }
 const NM_STOP=new Set(('i im a an the is are am be it its to of for on in at by my me we you your our do does did can could would will like want wanna need please how much many price prices cost costs what whats which who tell about info information get got have has book booking some any and or with without one two session sessions treatment treatments service services package packages offer offers this that there here thing things kind type sell sold buy shop store product products available still also just only really very '+
-  'hello hi hey thanks thank ok okay yes no').split(' '));
+  'hello hi hey thanks thank ok okay yes no feel feeling felt always really little bit lot best good great new').split(' '));
+// Describing words: on their own they don't name one treatment ("intimate rejuvenation", "relaxing massage").
+const NM_GENERIC=new Set('rejuvenation treatment therapy facial peel lift booster boost care smoothing injection massage drip shot set session package glow'.split(' '));
 // Body places and very common menu words: on their own they don't name a treatment.
 const NM_WEAK=new Set('face facial body full half leg arm back chest hair skin lip eye neck chin underarm under bikini hand foot feet nail men man women woman area areas small large big new extra add on min minute hour dry'.split(' '));
 // Everyday words of 5+ letters that must never be "corrected" into a treatment word.
@@ -11167,6 +11188,10 @@ function nmMatch(text,kind){
   const idx=nmIndex();
   const q=[...new Set(nmWords(text).filter(w=>!NM_STOP.has(w) && idx.df.has(w)))];
   if(!q.length || q.every(w=>NM_WEAK.has(w))) return [];
+  // A name only counts with a real name word: not a body place, not a describing word,
+  // and not part of a concern phrase ("acne scars", "hollow cheeks", "blow dry").
+  const cw=tagParse(text).cwords||new Set();
+  if(!q.some(w=>!NM_WEAK.has(w)&&!NM_GENERIC.has(w)&&!cw.has(w))) return [];
   let hits=idx.items.filter(x=>(!kind||x.kind===kind) && q.every(w=>x.w.has(w)));
   if(hits.length>12) return [];
   const asked=nmText(text);
@@ -11190,7 +11215,8 @@ const TAG_PCAT={
   activewear:{words:['activewear','active wear','sportswear','clothes','clothing','leggings','legging','sports bra','bra','top','tops','t-shirt','tshirt','t shirt','sweatshirt','sweatpants','sweatpant','jumpsuit','bolero','ملابس','ملابس رياضية','ليقنز','جلی وەرزش','جلوبەرگ','لێگینز'],own:['activewear','active wear','sportswear','clothes','clothing','leggings','legging','sports bra','t-shirt','tshirt','sweatshirt','sweatpants','sweatpant','jumpsuit','bolero','ملابس','ليقنز','لێگینز','جلی وەرزش','جلوبەرگ']},
   'studio accessory':{words:['reformer cover','accessories','accessory'],own:['reformer cover']}
 };
-function tagProdOk(p){ return p && p.active!==false && BRANDS[p.brand] && numOr0(p.stock)>0; }
+// Only products with an approved chatbot category; sold-out ones are shown, marked "Sold out".
+function tagProdOk(p){ return !!(p && p.active!==false && BRANDS[p.brand] && p.botCat); }
 /* "What makeup products do you have?", "leggings", "do you sell sunscreen?" → the shop.
    Browse-only products (no primary concern) appear ONLY here. */
 function tagProductReply(raw,L,norm){
@@ -11209,7 +11235,8 @@ function tagProductReply(raw,L,norm){
     lead=T.shopCat.replace('{c}',cats.map(c=>T.cats[c]||c).join(', '));
   } else {
     const named=nmMatch(raw,'prod').map(x=>x.p).filter(tagProdOk);
-    if(named.length && (intent || !nmMatch(raw,'svc').length)){ list=named; lead=T.shopNamed; }
+    // A product named alone never replaces a treatment answer.
+    if(named.length && (intent || (!nmMatch(raw,'svc').length && !tagParse(raw).concerns.length))){ list=named; lead=T.shopNamed; }
     else if(intent && !tagParse(raw).concerns.length){
       const have=PROD_BOT_CATS.filter(c=>all.some(p=>p.botCat===c));
       aiBubble('bot',aiTextHtml(T.shopWhich.replace('{cats}',have.map(c=>T.cats[c]||c).join(', '))));
@@ -11217,16 +11244,25 @@ function tagProductReply(raw,L,norm){
     }
   }
   if(!list.length){ if(!cats.length) return false; aiBubble('bot',aiTextHtml(T.shopNone)+aiWaLinks(AI_TEXT[L]||AI_TEXT.en)); return true; }
-  list=list.slice().sort((a,b)=>numOr0(a.sort)-numOr0(b.sort)).slice(0,8);
-  const items=list.map(p=>({kind:'prod',p}));
-  aiBubble('bot',`${aiTextHtml(lead)}<ol>${items.map(x=>tagProdLine(x)).join('')}</ol><span style="font-size:13px;color:var(--muted);">${esc(T.tap)}</span>`);
+  list=list.slice().sort((a,b)=>(numOr0(b.stock)>0?1:0)-(numOr0(a.stock)>0?1:0)||numOr0(a.sort)-numOr0(b.sort));
+  const extra=list.length-8;
+  const items=list.slice(0,8).map(p=>({kind:'prod',p}));
+  // More than 8: "…and 15 more — see all in the Shop" (opens the Shop on that brand + collection).
+  const brands=[...new Set(list.map(p=>p.brand))];
+  const more=extra>0?`<div style="margin:2px 0 6px;"><a href="#" class="rec-item" data-ai-shopcat="${attr(brands.length===1?brands[0]:'all')}|${attr(cats.length===1?cats[0]:'all')}">${esc(T.shopMore.replace('{n}',extra))}</a></div>`:'';
+  aiBubble('bot',`${aiTextHtml(lead)}<ol>${items.map(x=>tagProdLine(x)).join('')}</ol>${more}<span style="font-size:13px;color:var(--muted);">${esc(T.tapProd)}</span>`);
   tagWire();
   aiRemember([],[],items); aiCtx.shown=items; items.forEach(x=>aiCtx.seen.add(aiItemKey(x)));
   return true;
 }
 // "Max 2 of one kind": the same device or product family (Morpheus8, HIFU, Botox, lasers…).
-const TAG_FAMILY=[/botox/,/morpheus/,/hifu|ultraformer/,/plasma pen/,/copper/,/profhilo/,/juvederm/,/revanesse/,/hydrafacial/,/\bprp\b/,/mesotherapy/,/\bpeel/,/\bdrip\b/,/booster shot/,/lemon bottle/,/laser/,/microneedling/,/massage/,/manicure/,/pedicure/,/blood test/,/\bmakeup\b/];
-function tagFamily(x){ const n=aiNorm(x.s.n); const f=TAG_FAMILY.find(re=>re.test(n)); return f?String(f):n.split(' ')[0]; }
+// A family = versions of the SAME treatment: Morpheus8 versions, HIFU Face / Face + Neck,
+// the Allergan / Otesaly or female / male versions of one Botox, 30 / 60 min of one massage.
+const TAG_FAMILY=[/morpheus ?8/,/hifu|ultraformer/];
+function tagFamily(x){
+  const n=aiNorm(x.s.n); const f=TAG_FAMILY.find(re=>re.test(n)); if(f) return String(f);
+  return aiNorm(String(x.s.n).replace(/\((?:[^)]*(?:otesaly|allergan|botox)[^)]*|\s*\d+\s*min\s*)\)/ig,'').replace(/[—–-]\s*(female|male|men|women)\b/ig,''));
+}
 function tagCapFamilies(list,max){
   // Everything is one kind anyway ("laser" → lasers): nothing to balance.
   if(new Set(list.map(tagFamily)).size<=1) return list;
@@ -11234,6 +11270,8 @@ function tagCapFamilies(list,max){
   list.forEach(x=>{ const f=tagFamily(x); cnt[f]=(cnt[f]||0)+1; if(cnt[f]<=max){ last[f]=out.length; out.push({...x,more:false}); } else if(last[f]!=null) out[last[f]].more=true; });
   return out;
 }
+// Word in the message → which names go first ("frizzy" → Keratin, then Hair Botox).
+const TAG_PREF=[{q:/frizz/,n:/keratin/i,w:8},{q:/frizz/,n:/hair botox/i,w:4}];
 const TAG_SERVICE=['nail_care','hair_styling','hair_colour','lashes_brows','makeup','tanning','hair_removal'];
 const TAG_MEDICAL=/wellness|testing|dermatology|gyn|hair loss|botox|filler|booster|offer/i;
 function tagSearch(q){
@@ -11249,15 +11287,28 @@ function tagSearch(q){
   if(areas.length && !cand.some(x=>x.t.bot==='recommend'&&x.t.pc.some(c=>M.includes(c))&&tagAreaOk(x,areas))) areas=[];
   // "skin" means the face unless a body part was named.
   if(areas.includes('face') && areas.length>1) areas=areas.filter(a=>a!=='face');
-  const okA=x=>tagAreaOk(x,areas);
+  // No place named: leave out treatments for one specific body part (back, buttocks) when others fit.
+  const OTHER_PART=['back','buttocks'];
+  const okA0=x=>tagAreaOk(x,areas);
+  const someFace=!areas.length && cand.some(x=>x.t.bot==='recommend'&&x.t.pc.some(c=>M.includes(c))&&!OTHER_PART.includes(x.t.area));
+  const okA=x=>okA0(x)&&!(someFace&&OTHER_PART.includes(x.t.area));
   // Hair, nails, lashes, makeup…: the salon's own services before medical/wellness ones.
   const salon=M.length&&M.every(c=>TAG_CONCERNS['Hair / beauty'].includes(c)||c==='makeup'||c==='tanning')&&!M.includes('hair_loss');
-  const score=x=>x.t.pc.filter(c=>M.includes(c)).length*10+nameBoost(x)*3-(isLow(x)?20:0)+(hasDiscount(x.s)?.5:0)-(salon&&TAG_MEDICAL.test(x.s.cat||'')?5:0);
-  let main=cand.filter(x=>x.t.bot==='recommend'&&x.t.pc.some(c=>M.includes(c))&&okA(x)).map(x=>({...x,sc:score(x)}));
+  const pref=x=>TAG_PREF.reduce((n,p)=>n+(p.q.test(q.norm||aiNorm(q.text||''))&&p.n.test(x.s.n)?p.w:0),0);
+  const score=x=>x.t.pc.filter(c=>M.includes(c)).length*10+nameBoost(x)*3+pref(x)-(isLow(x)?20:0)+(hasDiscount(x.s)?.5:0);
+  // Salon wishes (hair, nails, lashes, makeup): medical / wellness items go to "Also helps".
+  const med=x=>salon&&TAG_MEDICAL.test(x.s.cat||'');
+  let main=cand.filter(x=>x.t.bot==='recommend'&&x.t.pc.some(c=>M.includes(c))&&okA(x)&&!med(x)).map(x=>({...x,sc:score(x)}));
+  // Refills, extras, add-ons and removals only when asked for.
+  if(!NM_LOW.test(q.text||'') && main.some(x=>!isLow(x))) main=main.filter(x=>!isLow(x));
   main=tagCollapse(main,all).sort((a,b)=>b.sc-a.sc||a.ord-b.ord);
   main=tagCapFamilies(main,2);
   const mainKeys=new Set(main.map(x=>(x.t.base||x.s.n).toLowerCase()));
-  let also=cand.filter(x=>x.t.bot==='recommend'&&!x.t.pc.some(c=>M.includes(c))&&x.t.sc.some(c=>M.includes(c))&&okA(x)&&!mainKeys.has((x.t.base||x.s.n).toLowerCase())).map(x=>({...x,sc:nameBoost(x)-(isLow(x)?20:0)}));
+  main.forEach(x=>{ all.filter(y=>y.t.base&&tagIsPkgOf(y,x)).forEach(y=>mainKeys.add(y.t.base.toLowerCase())); });
+  // A treatment named like the request but not meant for it ("relaxing massage" → Lymphatic Drainage Massage) is left out.
+  const asked=nmWords(q.text||'').filter(w=>!NM_STOP.has(w)&&!NM_WEAK.has(w));
+  const lookAlike=x=>asked.some(w=>nmWords(x.s.n).includes(w));
+  let also=cand.filter(x=>x.t.bot==='recommend'&&(med(x)&&x.t.pc.some(c=>M.includes(c)) || !x.t.pc.some(c=>M.includes(c))&&x.t.sc.some(c=>M.includes(c))&&!lookAlike(x))&&okA(x)&&!mainKeys.has((x.t.base||x.s.n).toLowerCase())).map(x=>({...x,sc:(med(x)?5:0)+nameBoost(x)-(isLow(x)?20:0)}));
   // Asking for a salon service (nails, hair, lashes, makeup…): no medical or wellness extras.
   if(M.length && M.every(c=>TAG_SERVICE.includes(c))) also=also.filter(x=>!TAG_MEDICAL.test(x.s.cat||'') && !x.t.pc.some(c=>TAG_CONCERNS.Wellbeing.includes(c)));
   also=tagCapFamilies(tagCollapse(also,all).sort((a,b)=>b.sc-a.sc||a.ord-b.ord),2);
@@ -11271,10 +11322,10 @@ function tagExtras(M,areas,prefArea){
   const rank=(t)=>t.pc.some(c=>M.includes(c))?2:(t.sc.some(c=>M.includes(c))?1:0);
   const areaFit=(area,name)=>!areas.length||areas.some(k=>{ const d=TAG_AREA_LEX[k]; return !d||d.areas.includes(area)||(d.name&&d.name.test(name)); });
   const prods=(STORE.products||[]).filter(p=>tagProdOk(p)&&svcTags(p).pc.length)   // browse-only never
-    .map((p,i)=>({kind:'prod',p,r:rank(svcTags(p)),a:(areaFit(p.area,p.n)?1:0)+(prefArea&&p.area===prefArea?1:0),i})).filter(x=>x.r>0&&(!areas.length||x.a>0))
-    .sort((a,b)=>b.r-a.r||b.a-a.a||numOr0(a.p.sort)-numOr0(b.p.sort)||a.i-b.i).slice(0,2);
+    .map((p,i)=>({kind:'prod',p,r:rank(svcTags(p)),a:(areaFit(p.area,p.n)?1:0)+(prefArea&&p.area===prefArea?1:0),st:numOr0(p.stock)>0?1:0,i})).filter(x=>x.r>0&&(!areas.length||x.a>0))
+    .sort((a,b)=>b.r-a.r||b.a-a.a||b.st-a.st||numOr0(a.p.sort)-numOr0(b.p.sort)||a.i-b.i).slice(0,2);
   const offers=tagItems().filter(x=>svcIsOffer(x.s)&&x.t.bot!=='remove')
-    .map(x=>({...x,r:rank(x.t),a:(areaFit(x.t.area,x.s.n)?1:0)+(prefArea&&x.t.area===prefArea?1:0)})).filter(x=>x.r>0&&(!areas.length||x.a>0))
+    .map(x=>({...x,r:rank(x.t),a:(areaFit(x.t.area,x.s.n)?1:0)+(prefArea&&x.t.area===prefArea?1:0)})).filter(x=>x.r===2&&(!areas.length||x.a>0))
     .sort((a,b)=>b.r-a.r||b.a-a.a||a.ord-b.ord).slice(0,2);
   return {prods,offers};
 }
@@ -11284,7 +11335,8 @@ function tagLine(x,T){
   return `<li><span class="rec-item" data-ai-svc="${attr(x.b)}|${attr(String(x.id))}">${esc(x.s.n)}</span> <span style="color:var(--muted);">— ${esc(BRANDS[x.b].name)}, ${fmtMoney(effectivePrice(x.s))}${hasDiscount(x.s)?' 🏷️':''}</span>${pk}${mo}</li>`;
 }
 function tagProdLine(x){
-  return `<li><span class="rec-item" data-ai-prod="${attr(String(x.p.id))}">${esc(x.p.n)}</span> <span style="color:var(--muted);">— ${fmtMoney(effectivePrice(x.p))}${hasDiscount(x.p)?' 🏷️':''}</span></li>`;
+  const so=numOr0(x.p.stock)<=0?` · <span style="color:#a33a2f;font-weight:600;">${esc(t('soldOut'))}</span>`:'';
+  return `<li><span class="rec-item" data-ai-prod="${attr(String(x.p.id))}">${esc(x.p.n)}</span> <span style="color:var(--muted);">— ${fmtMoney(effectivePrice(x.p))}${hasDiscount(x.p)?' 🏷️':''}</span>${so}</li>`;
 }
 function tagWire(){
   const chat=document.getElementById('aiChat'); if(!chat) return;
@@ -11295,6 +11347,12 @@ function tagWire(){
     currentBrand=b; currentService=s.id;
     document.getElementById('aiOverlay').classList.remove('open');
     goto('detail');
+  }));
+  last.querySelectorAll('[data-ai-shopcat]').forEach(el=>el.addEventListener('click',e=>{
+    e.preventDefault(); const [b,c]=el.dataset.aiShopcat.split('|');
+    document.getElementById('aiOverlay').classList.remove('open');
+    try{ shopBrand=(b&&b!=='all'&&BRANDS[b])?b:'all'; shopCat=c||'all'; shopQ=''; }catch(err){}
+    goto('shop');
   }));
   last.querySelectorAll('[data-ai-prod]').forEach(el=>el.addEventListener('click',()=>{
     currentProduct=String(el.dataset.aiProd);
@@ -11332,7 +11390,7 @@ function tagReply(raw,L,opts){
   // Treatments asked for by name.
   let named=opts.noNames?[]:nmMatch(raw,'svc');
   // A "strong" name word is one that isn't a body place or part of a concern phrase ("ultimate", "profhilo", "engagement").
-  const strongW=nmWords(raw).filter(w=>!NM_STOP.has(w)&&!NM_WEAK.has(w)&&!(q.cwords&&q.cwords.has(w)));
+  const strongW=nmWords(raw).filter(w=>!NM_STOP.has(w)&&!NM_WEAK.has(w)&&!NM_GENERIC.has(w)&&!(q.cwords&&q.cwords.has(w)));
   const isStrong=x=>{ const w=x.w||new Set(nmWords(x.s.n)); return strongW.some(k=>w.has(k)); };
   // Offers come up by name only when named for real ("the ultimate glow"), otherwise by their tags.
   const namedOffers=named.filter(x=>svcIsOffer(x.s)&&isStrong(x));
@@ -11395,7 +11453,8 @@ function tagReply(raw,L,opts){
   if(prods.length && !single) html+=`<b>${esc(T.shop)}</b><ol>${prods.map(tagProdLine).join('')}</ol>`;
   if(single) offers=[];
   if(offers.length) html+=`<b>${esc(T.offers)}</b><ol>${offers.map(x=>tagLine({...x,pkgs:false,more:false},T)).join('')}</ol>`;
-  html+=`<span style="font-size:13px;color:var(--muted);">${esc(T.tap)}</span>`;
+  const onlyProds=!single&&!main.length&&!also.length&&!consult.length&&!assess.length&&!offers.length&&prods.length;
+  html+=`<span style="font-size:13px;color:var(--muted);">${esc(onlyProds?T.tapProd:T.tap)}</span>`;
   aiBubble('bot',html);
   tagWire();
   const shown=[...(single?[single]:[]),...(assess.slice(0,1)),...main,...also,...offers];
@@ -11530,7 +11589,8 @@ function aiReply(text){
     if(I.has('yes')){ bot(say('yes')); return; }
     if(I.has('no')){ bot(say('no')); return; }
   }
-  if(info && info.kind==='deals'){
+  if(info && info.kind==='deals'){ aiShowDeals(L); return; }
+  if(false){
     const hadEvents=aiShowEvents(L,T,true);
     const deals=[];
     Object.keys(BRANDS).forEach(b=>svcList(b).forEach(s=>{ const tb=svcTags(s).bot; if(hasDiscount(s)&&tb!=='remove'&&tb!=='consult'&&!svcEnded(s)) deals.push({kind:'svc',b,id:s.id,s}); }));
@@ -11564,18 +11624,45 @@ function aiReply(text){
   bot(aiTextHtml(TT.clarify)+aiWaLinks(T));
 }
 /* Live offers and events (Admin → Offers): tapping one opens that business's Offers tab. */
-function aiShowEvents(L,T,quiet){
-  const list=(STORE.offers||[]).filter(o=>o.kind!=='curated'&&isLiveItem(o)).sort(byDisplayOrder);
-  if(!list.length){ if(!quiet) aiBubble('bot',aiTextHtml(aiSay(L,'noEvents'))); return false; }
-  const lines=list.slice(0,5).map(o=>{ const br=BRANDS[o.brand]?BRANDS[o.brand].name:''; const d=fmtRange(o.start,o.end);
+function aiEventItems(){ return (STORE.offers||[]).filter(o=>o.kind!=='curated'&&isLiveItem(o)).sort(byDisplayOrder); }
+function aiEventLines(list){
+  return list.map(o=>{ const br=BRANDS[o.brand]?BRANDS[o.brand].name:''; const d=fmtRange(o.start,o.end);
     return `<li><span class="rec-item" data-ai-offer="${attr(o.brand||'')}">${esc(o.t)}</span> <span style="color:var(--muted);">— ${esc(br)}${d?', '+esc(d):''}</span></li>`; }).join('');
-  aiBubble('bot',`${aiTextHtml(aiSay(L,'events'))}<ol>${lines}</ol><span style="font-size:13px;color:var(--muted);">${esc(T.tapHint)}</span>`);
+}
+function aiWireEvents(){
   const chat=document.getElementById('aiChat'); const last=(aiHold&&aiHold[aiHold.length-1])||(chat&&chat.lastElementChild);
   if(last) last.querySelectorAll('[data-ai-offer]').forEach(el=>el.addEventListener('click',()=>{
     document.getElementById('aiOverlay').classList.remove('open');
     if(BRANDS[el.dataset.aiOffer]) openLink('offers:'+el.dataset.aiOffer);
   }));
+}
+/* "events?" → the upcoming events. */
+function aiShowEvents(L,T,quiet){
+  const list=aiEventItems(); const TT=TAG_T[L]||TAG_T.en;
+  if(!list.length){ if(!quiet) aiBubble('bot',aiTextHtml(aiSay(L,'noEvents'))); return false; }
+  aiBubble('bot',`${aiTextHtml(aiSay(L,'events'))}<ol>${aiEventLines(list.slice(0,6))}</ol><span style="font-size:13px;color:var(--muted);">${esc(TT.tap)}</span>`);
+  aiWireEvents();
   return true;
+}
+/* "any offers?" → ONE answer: every live offer (discounted services, then products), then "Also happening" with the events. */
+function aiShowDeals(L){
+  const TT=TAG_T[L]||TAG_T.en;
+  const deals=[];
+  Object.keys(BRANDS).forEach(b=>(svcList(b)||[]).forEach((s,i)=>{ const t=svcTags(s); if(hasDiscount(s)&&t.bot!=='remove'&&t.bot!=='consult'&&!svcEnded(s)) deals.push({kind:'svc',b,id:s.id,s,t,ord:i,off:svcIsOffer(s)?0:1}); }));
+  deals.sort((a,b)=>a.off-b.off||a.ord-b.ord);
+  const dprods=(STORE.products||[]).filter(p=>tagProdOk(p)&&hasDiscount(p)).map(p=>({kind:'prod',p}));
+  const ev=aiEventItems();
+  if(!deals.length&&!dprods.length&&!ev.length){ aiBubble('bot',aiTextHtml((AI_TEXT[L]||AI_TEXT.en).noDeals)+aiWaLinks(AI_TEXT[L]||AI_TEXT.en)); return; }
+  let html='';
+  if(deals.length||dprods.length){
+    html+=`${aiTextHtml(TT.dealsLead)}<br>`;
+    if(deals.length) html+=`<b>${esc(TT.offers)}</b><ol>${deals.map(x=>tagLine({...x,pkgs:false,more:false},TT)).join('')}</ol>`;
+    if(dprods.length) html+=`<b>${esc(TT.shop)}</b><ol>${dprods.map(tagProdLine).join('')}</ol>`;
+  }
+  if(ev.length) html+=`<b>${esc(TT.happening)}</b><ol>${aiEventLines(ev.slice(0,6))}</ol>`;
+  html+=`<span style="font-size:13px;color:var(--muted);">${esc(deals.length||ev.length?TT.tap:TT.tapProd)}</span>`;
+  aiBubble('bot',html); tagWire(); aiWireEvents();
+  aiRemember([],deals,dprods); aiCtx.shown=deals.concat(dprods);
 }
 function aiHomeBtn(L){
   const lbl=t('homeServices');
@@ -11592,7 +11679,8 @@ function aiShowRecs(svcs,prods,T){
   const sLines=(svcs||[]).map(x=>`<li><span class="rec-item" data-ai-svc="${attr(x.b)}|${attr(String(x.id))}">${esc(x.s.n)}</span> <span style="color:var(--muted);">— ${esc(BRANDS[x.b].name)}, ${fmtMoney(effectivePrice(x.s))}${hasDiscount(x.s)?' 🏷️':''}</span></li>`).join('');
   const pLines=(prods||[]).map(x=>`<li><span class="rec-item" data-ai-prod="${attr(String(x.p.id))}">${esc(x.p.n)}</span> <span style="color:var(--muted);">— ${fmtMoney(effectivePrice(x.p))}</span></li>`).join('');
   if(!sLines && !pLines) return;
-  aiBubble('bot',`${sLines?`<b>${esc(T.recommended)}</b><ol>${sLines}</ol>`:''}${pLines?`<b>${esc(T.products)}</b><ol>${pLines}</ol>`:''}<span style="font-size:13px;color:var(--muted);">${esc(T.tapHint)}</span>`);
+  const TT=TAG_T[aiLang()]||TAG_T.en;
+  aiBubble('bot',`${sLines?`<b>${esc(T.recommended)}</b><ol>${sLines}</ol>`:''}${pLines?`<b>${esc(T.products)}</b><ol>${pLines}</ol>`:''}<span style="font-size:13px;color:var(--muted);">${esc(sLines?TT.tap:TT.tapProd)}</span>`);
   const chat=document.getElementById('aiChat'); if(!chat) return;
   const last=chat.lastElementChild;
   last.querySelectorAll('[data-ai-svc]').forEach(el=>el.addEventListener('click',()=>{
