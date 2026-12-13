@@ -4118,6 +4118,7 @@ function setLoggedInClient(row){
   try{ localStorage.setItem(CLIENT_CACHE_KEY,JSON.stringify(loggedInClient)); }catch(e){}
 }
 function clearClientState(){
+  { const c=document.getElementById('aiChat'); if(c){ c.innerHTML=''; delete c.dataset.greeted; } aiReturn=null; }
   loggedInClient=null; clientBookings=[]; deleteArmed=false;
   myLedger=[]; myLedgerYear=[]; myLoyaltyAt=0; authLink=null; authLinkPhone='';
   try{ localStorage.removeItem(CLIENT_CACHE_KEY); }catch(e){}
@@ -4920,6 +4921,26 @@ function srReturnOpen(){
   const s=srReturnSnap; srReturnSnap=null;
   if(s) setTimeout(()=>{ if(!document.getElementById('srOverlay')) openSearch(s.scope,s); },30);
 }
+/* The assistant a treatment / product / offer was opened from: Back from that page reopens the chat
+   exactly as it was (same messages, same place). */
+let aiReturn=null;
+function aiLeave(fn){
+  const c=document.getElementById('aiChat'); aiReturnScroll=c?c.scrollTop:null;
+  document.getElementById('aiOverlay').classList.remove('open');
+  fn();
+  aiReturn={screen:currentScreen,id:currentScreen==='detail'?String(currentService):currentScreen==='product'?String(currentProduct):null};
+}
+function aiReturnCheck(fromScreen,fromId){
+  const r=aiReturn; if(!r) return false;
+  if(r.screen!==fromScreen||(r.id!=null&&r.id!==fromId)) return false;
+  aiReturn=null; return true;
+}
+function aiReturnOpen(needEntry){
+  setTimeout(()=>{ const o=document.getElementById('aiOverlay'); if(!o||o.classList.contains('open')) return;
+    o.classList.add('open'); if(needEntry) pushNavState();
+    const c=document.getElementById('aiChat'); if(c&&aiReturnScroll!=null) c.scrollTop=aiReturnScroll; },30);
+}
+let aiReturnScroll=null;
 function navBack(){
   if(document.getElementById('srOverlay')||overlayOpen()){
     if(history.state&&history.state.dolce&&(history.state.ov||history.state.sr)) history.back(); else closeTopOverlay();
@@ -4928,7 +4949,11 @@ function navBack(){
   goBack();
   const fromSearch=srReturnArm();
   if(history.state&&history.state.dolce) history.back();
-  else { goto(backTarget(),'back'); if(fromSearch) srReturnOpen(); }
+  else {
+    const fs=currentScreen, fi=currentScreen==='detail'?String(currentService):currentScreen==='product'?String(currentProduct):null;
+    goto(backTarget(),'back'); if(fromSearch) srReturnOpen();
+    if(aiReturnCheck(fs,fi)) aiReturnOpen(true);
+  }
 }
 function overlayOpen(){
   return ['basketSheet','sortSheet','aiOverlay','lightbox'].some(id=>{ const e=document.getElementById(id); return e&&e.classList.contains('open'); })
@@ -4951,6 +4976,7 @@ function overlayOpen(){
       && (currentScreen!=='product'||String(v.prod)===String(currentProduct));
     if(same && (st.ov||!st.sr)){ try{ history.back(); }catch(_){}; return; }
     const hero=Date.now()-navSwipeAt<800?null:navHeroNow();
+    const fromScr=currentScreen, fromId=currentScreen==='detail'?String(currentService):currentScreen==='product'?String(currentProduct):null;
     navSeq++; navDirection='back';
     applyView(st.view);
     currentScreen=st.screen;
@@ -4961,6 +4987,8 @@ function overlayOpen(){
     // Came back to a screen that had the search open on it: open it again as it was.
     if(st.sr&&st.srSnap) setTimeout(()=>openSearch(st.srSnap.scope,st.srSnap),0);
     srReturnOpen();
+    // Came back from something opened in the assistant: open the chat again.
+    if(aiReturnCheck(fromScr,fromId)) aiReturnOpen(!st.ov);
   });
 })();
 /* iPhone app: swipe from the left edge (right edge in Arabic / Kurdish) to go
@@ -8668,6 +8696,7 @@ function render(){
   // offset from a previous screen (see revealInRow). Each screen's own
   // scroll area is created fresh below, so tabs never share a position.
   screenEl.scrollTop=0; screenEl.scrollLeft=0;
+  const keepChat=document.getElementById('aiChat');
   screenEl.innerHTML=`
     <div class="screen-head">
       ${showBack()?`<button class="back" id="backBtn">‹</button>`:''}
@@ -8719,6 +8748,8 @@ function render(){
       <div class="lb-cap" id="lbCap"></div>
     </div>
   `;
+  // The conversation with the assistant stays when the screen changes (same messages, still tappable).
+  if(keepChat&&keepChat.children.length){ const nc=document.getElementById('aiChat'); if(nc) nc.replaceWith(keepChat); }
   bindScreen();
   { const nb=screenEl.querySelector('.screen-body');
     if(nb && keepTop!=null) nb.scrollTop=keepTop;
@@ -10762,9 +10793,8 @@ let aiAfterReveal=null;   // something to do once the reply has been shown (e.g.
 function aiOpenItem(x,L){
   aiBubble('bot',aiTextHtml(aiSay(L,'opening',{item:aiItemName(x)})));
   aiAfterReveal=()=>setTimeout(()=>{
-    document.getElementById('aiOverlay').classList.remove('open');
-    if(x.kind==='prod'){ currentProduct=String(x.p.id); goto('product'); }
-    else { currentBrand=x.b; currentService=x.s.id; goto('detail'); }
+    aiLeave(()=>{ if(x.kind==='prod'){ currentProduct=String(x.p.id); goto('product'); }
+    else { currentBrand=x.b; currentService=x.s.id; goto('detail'); } });
   },700);
 }
 /* Client favourites: one per place (offers first), plus a popular product. */
@@ -11901,21 +11931,15 @@ function tagWire(){
   last.querySelectorAll('[data-ai-svc]').forEach(el=>el.addEventListener('click',()=>{
     const [b,id]=el.dataset.aiSvc.split('|');
     const s=svcList(b).find(x=>String(x.id)===id); if(!s) return;
-    currentBrand=b; currentService=s.id;
-    document.getElementById('aiOverlay').classList.remove('open');
-    goto('detail');
+    aiLeave(()=>{ currentBrand=b; currentService=s.id; goto('detail'); });
   }));
   last.querySelectorAll('[data-ai-ask]').forEach(el=>el.addEventListener('click',()=>{ aiRespond(el.dataset.aiAsk); }));
   last.querySelectorAll('[data-ai-shopcat]').forEach(el=>el.addEventListener('click',e=>{
     e.preventDefault(); const [b,c]=el.dataset.aiShopcat.split('|');
-    document.getElementById('aiOverlay').classList.remove('open');
-    try{ shopBrand=(b&&b!=='all'&&BRANDS[b])?b:'all'; shopCat=c||'all'; shopQ=''; }catch(err){}
-    goto('shop');
+    aiLeave(()=>{ try{ shopBrand=(b&&b!=='all'&&BRANDS[b])?b:'all'; shopCat=c||'all'; shopQ=''; }catch(err){} goto('shop'); });
   }));
   last.querySelectorAll('[data-ai-prod]').forEach(el=>el.addEventListener('click',()=>{
-    currentProduct=String(el.dataset.aiProd);
-    document.getElementById('aiOverlay').classList.remove('open');
-    goto('product');
+    aiLeave(()=>{ currentProduct=String(el.dataset.aiProd); goto('product'); });
   }));
 }
 function tagConsultBtn(names,T){
@@ -11981,8 +12005,7 @@ function aiEventLines(list){
 function aiWireEvents(){
   const chat=document.getElementById('aiChat'); const last=(aiHold&&aiHold[aiHold.length-1])||(chat&&chat.lastElementChild);
   if(last) last.querySelectorAll('[data-ai-offer]').forEach(el=>el.addEventListener('click',()=>{
-    document.getElementById('aiOverlay').classList.remove('open');
-    if(BRANDS[el.dataset.aiOffer]) openLink('offers:'+el.dataset.aiOffer);
+    if(BRANDS[el.dataset.aiOffer]) aiLeave(()=>openLink('offers:'+el.dataset.aiOffer));
   }));
 }
 /* "events?" → the upcoming events. */
@@ -12037,14 +12060,10 @@ function aiShowRecs(svcs,prods,T){
   last.querySelectorAll('[data-ai-svc]').forEach(el=>el.addEventListener('click',()=>{
     const [b,id]=el.dataset.aiSvc.split('|');
     const s=svcList(b).find(x=>String(x.id)===id); if(!s) return;
-    currentBrand=b; currentService=s.id;
-    document.getElementById('aiOverlay').classList.remove('open');
-    goto('detail');
+    aiLeave(()=>{ currentBrand=b; currentService=s.id; goto('detail'); });
   }));
   last.querySelectorAll('[data-ai-prod]').forEach(el=>el.addEventListener('click',()=>{
-    currentProduct=el.dataset.aiProd;
-    document.getElementById('aiOverlay').classList.remove('open');
-    goto('product');
+    aiLeave(()=>{ currentProduct=String(el.dataset.aiProd); goto('product'); });
   }));
 }
 function handleAISend(){
