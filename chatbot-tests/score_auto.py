@@ -45,7 +45,9 @@ for t in tests:
     if not found(fr,[first]): fails.append(f'first result is {first} (expected {fr})')
   txt=re.sub(r'\s+',' ',H.unescape(re.sub('<[^>]+>',' ',r.get('html',''))))
   if 'Tap any item' in txt: fails.append('old footer')
-  actual=f"{act} | concerns: {', '.join(gc) or '-'} | areas: {', '.join(b.get('areas') or []) or '-'} | " + ' | '.join(f"{i['sec']}: {i['n']}" for i in (b.get('items') or [])[:12]) + (f" | chips: {', '.join(b.get('chips'))}" if b.get('chips') else '')
+  said=re.sub(r'\s+',' ',H.unescape(re.sub(r'<button[^>]*>.*?</button>|<a[^>]*>.*?</a>',' ',r.get('html',''),flags=re.S))); said=re.sub('<[^>]+>',' ',said); said=re.sub(r'\s+',' ',said).strip()
+  if not (b.get('items') or []) and not said: fails.append('no text in the answer')
+  actual=f"{act} | concerns: {', '.join(gc) or '-'} | areas: {', '.join(b.get('areas') or []) or '-'} | " + ' | '.join(f"{i['sec']}: {i['n']}" for i in (b.get('items') or [])[:12]) + (f" | chips: {', '.join(b.get('chips'))}" if b.get('chips') else '') + ('' if (b.get('items') or []) else f" | says: {said[:200]}")
   rows.append({'n':n,'msg':t['Client message'],'expected':f"{t['Expected action']} | {t['Expected concern(s)']} | {ea} | must: {t['Must show (at least these)']} | not: {t['Must NOT show']}"+(f" | first: {fr}" if fr else ''),'actual':actual,'fails':fails})
   if not fails: ok+=1
 print(f'{ok}/{len(rows)} passed')

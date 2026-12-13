@@ -11522,7 +11522,7 @@ shop,shop / products / do you sell X,shop,,,,,,"If a concern is also found, show
 wedding,wedding / bride / engagement,wedding,,,,,,Keep current wedding plan answer.
 greet,hi / hello / salam,greet,,,Acne | Dry skin | Wrinkles | Hair loss | Laser hair removal | Massage | Nails | Pilates,,,
 thanks,thanks,thanks,,,,,,
-booking,book / appointment,booking_help,,,,,,
+booking,book / appointment,booking_help,,,,,,"Tap any treatment, then tap “Request Booking” to choose a day and time. You can also book on WhatsApp."
 consult,doctor / consultation / not sure what I need,consult,,,Acne | Dry skin | Wrinkles | Hair loss | Laser hair removal | Massage | Nails | Pilates,,,
 vague,skin / face / body / help / recommend / look better,ask_chips,,,Acne | Dry skin | Wrinkles | Dark spots | Hair loss | Laser hair removal | Massage | Nails,,,What would you like help with?
 fallback,nothing matched,fallback,,,Acne | Dry skin | Wrinkles | Hair loss | Laser hair removal | Massage | Nails | Pilates,,,"Sorry, I didn't catch that. Choose a topic or book a consultation."
@@ -11622,6 +11622,11 @@ function botRowItems(row,P,max){
     .map(e=>{ const m=e.name.match(/^(.*?)\s*\(\s*a good first step\s*\)\s*$/i); return m?{name:m[1],sec:'first'}:e; });
   const N=botApplyNote(row,entries,P);
   entries=N.entries;
+  // A treatment the client named ("morpheus8", "profhilo", "amber plus") goes first in its section.
+  { const B=botLoad();
+    const named=[...P.services.map(s=>s.toks.filter(w=>!B.stop.has(w))),...(P._nameQ?[P._nameQ]:[])].filter(t=>t.length);
+    if(named.length){ const hit=e=>named.some(t=>botNameHas(e.name,t));
+      entries=['first','rec','also'].flatMap(sec=>{ const l=entries.filter(e=>e.sec===sec); return l.filter(hit).concat(l.filter(e=>!hit(e))); }); } }
   if(max) entries=entries.filter(e=>e.sec!=='also').slice(0,max);
   const seen=new Set(), sec={rec:[],also:[],first:[]};
   entries.forEach(e=>botSvcLines(e.name).forEach(x=>{ const k=x.b+'|'+x.id; if(seen.has(k)) return; seen.add(k); sec[e.sec].push(x); }));
@@ -11909,6 +11914,7 @@ function botRowByName(P){
     const s=(r.key.includes('+')?1000:0)+(i>=r.rec.length?100:0)+i*10+ri/1000;
     if(s<bs){ bs=s; best=r; }
   });
+  if(best) P._nameQ=q;
   return best;
 }
 function botRow(key){ return botAns().byKey[key]||null; }
@@ -11964,7 +11970,7 @@ function aiReply(text){
   if(!factAsked){ const r=botRowByName(P); if(r){ botShowRows(L,[{row:r,concerns:[]}],P); return; } }
   if(P.intents.has('consultation')){ const r=intentRow('consultation'); const chips=r?botRowChips(r):botChipsFor('default');
     aiBubble('bot',aiTextHtml(TT.consultAsk)+tagConsultBtn([],TT)+botChipsHtml(chips)); tagWire(); botLast={action:'consult',concerns:[],areas:[],items:[],chips}; return; }
-  if(P.intents.has('booking')){ bot(esc(T.booking)+aiWaLinks(T)); botLast={action:'booking_help',concerns:[],areas:[],items:[],chips:[]}; return; }
+  if(P.intents.has('booking')){ const r=intentRow('booking'); bot(esc(L==='en'&&r&&r.note?r.note:T.booking)+aiWaLinks(T)); botLast={action:'booking_help',concerns:[],areas:[],items:[],chips:[]}; return; }
   if(P.intents.has('price')&&!factAsked){ if(aiFollowUp(norm,new Set([...I,'price']),L,T)){ botLast={action:'price',concerns:[],areas:[],items:[],chips:[]}; return; } }
   // Follow-ups on the last answer: cheaper, more, the first one…
   if(!fresh && !I.has('unsure') && aiFollowUp(norm,I,L,T)){ botLast={action:'followup',concerns:[],areas:[],items:[],chips:[]}; return; }
