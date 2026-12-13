@@ -35,8 +35,9 @@ for t in tests:
       if 'sunscreen' in m and not any('sunscreen' in x.lower() for x in names): fails.append('no sunscreen products shown')
       continue
     if not found(m,names): fails.append('missing: '+m)
+  items_only=[i['n'] for i in (b.get('items') or [])]   # question chips are options, not shown treatments
   for m in [x.strip() for x in t['Must NOT show'].split(';') if x.strip()]:
-    if found(m,names): fails.append('should not show: '+m)
+    if found(m,items_only): fails.append('should not show: '+m)
   fr=(t.get('First result must be') or '').strip()
   if fr:
     items=b.get('items') or []
