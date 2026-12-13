@@ -390,21 +390,19 @@ Benefits:
 
 Good to Know:
 GHK-Cu treatment should be used according to your clinician’s recommendations. Your clinician will assess whether it is suitable for you and advise on the appropriate treatment plan.$t$ where id = $t$svc_dolce_mutue36if19b511e$t$;
-update public.services set description = $t$Retatrutide Peptide Pen
+update public.services set description = $t$Retatrutide – Advanced Weight Management & Metabolic Support
+Retatrutide is a triple-action peptide designed to target three key hormonal receptors (GLP-1, GIP and glucagon) involved in appetite regulation, energy expenditure and metabolic function.
 
-A peptide treatment being studied for its potential effects on body weight, appetite, and metabolic health.
+Potential benefits observed in clinical research:
+• Significant weight reduction
+• Reduced appetite and food cravings
+• Improved blood sugar regulation
+• Reduced body fat and liver fat
+• Improved insulin sensitivity
+• Improved metabolic health
+• Increased feelings of fullness
 
-Best For:
-• Weight-management support
-• Appetite regulation support
-• Metabolic health goals
-• Body composition goals
-
-Potential Benefits:
-• May support appetite regulation
-• May support weight reduction
-• May support metabolic health
-• May help support body-composition goals
+Retatrutide offers a promising approach to weight management by targeting multiple metabolic pathways simultaneously.
 
 Good to Know:
 Retatrutide is a medication that should only be administered under appropriate medical supervision. Your clinician will assess whether it is suitable for you and determine the appropriate treatment plan. Do not change the recommended dose or frequency without consulting your clinician.$t$ where id = $t$svc_dolce_mutuo39sd4405def$t$;
