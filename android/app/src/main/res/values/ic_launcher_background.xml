@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Dolce cream, matching the app's own background so the icon reads as
-         part of the brand rather than a white square. -->
-    <color name="ic_launcher_background">#F4EEE3</color>
+    <!-- Christmas icon (Dec 2026): cream matching the holly icon's background.
+         Normal icon used #F4EEE3 — see git history to switch back. -->
+    <color name="ic_launcher_background">#F5E9DC</color>
 </resources>
