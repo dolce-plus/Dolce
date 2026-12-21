@@ -4119,7 +4119,20 @@ function continueAsGuest(){
 /* ---- Full names: first + last ----
    New accounts give both. Clients who signed up with one name are asked once
    (again after 3 days if they tap "Later"); staff can complete names in Admin. */
-function cleanNamePart(v){ return String(v||'').replace(/\s+/g,' ').trim().slice(0,40); }
+// Names: letters only (any language), with spaces, ' - . — no numbers, no emoji.
+const NAME_BAD_RE=/[^\p{L}\p{M}\s'’.\-\u200C]|[\uFE00-\uFE0F\u200D\u20E3]/gu;
+function stripNameChars(v){ return String(v||'').replace(NAME_BAD_RE,''); }
+function cleanNamePart(v){ return stripNameChars(v).replace(/\s+/g,' ').trim().slice(0,40); }
+function validName(v){ const s=String(v||'').trim(); return !!s && !new RegExp(NAME_BAD_RE.source,'u').test(s) && (s.match(/\p{L}/gu)||[]).length>=2; }
+// Typing or pasting a number or an emoji into a name box: it is simply left out.
+const NAME_INPUT_IDS=['authNameInput','authLastName','lnFirst','lnLast','cl_fn','cl_ln','guestName','bsGuestName'];
+document.addEventListener('input',e=>{
+  const el=e.target; if(!el||!NAME_INPUT_IDS.includes(el.id)) return;
+  const v=el.value, c=stripNameChars(v); if(c===v) return;
+  const pos=Math.max(0,(el.selectionStart||c.length)-(v.length-c.length));
+  el.value=c; try{ el.setSelectionRange(pos,pos); }catch(err){}
+  if(!el._nameWarned){ el._nameWarned=true; try{ toast(t('needValidName')); }catch(err){} setTimeout(()=>{ el._nameWarned=false; },4000); }
+},true);
 function nameWords(n){ return String(n||'').trim().split(/\s+/).filter(w=>(w.match(/\p{L}/gu)||[]).length>=2); }
 function hasFullName(n){ return nameWords(n).length>=2; }
 const LASTNAME_SNOOZE_KEY='odc_lastname_later';
@@ -4147,7 +4160,9 @@ function maybeAskLastName(){
   el.querySelector('#lnLater').addEventListener('click',()=>{ try{ localStorage.setItem(LASTNAME_SNOOZE_KEY,String(Date.now()+3*24*3600*1000)); }catch(e){} close(); });
   const save=el.querySelector('#lnSave');
   save.addEventListener('click',async()=>{
-    const f=cleanNamePart(el.querySelector('#lnFirst').value), l=cleanNamePart(el.querySelector('#lnLast').value);
+    const fRaw=el.querySelector('#lnFirst').value, lRaw=el.querySelector('#lnLast').value;
+    if((fRaw.trim()&&!validName(fRaw))||(lRaw.trim()&&!validName(lRaw))){ toast(t('needValidName')); return; }
+    const f=cleanNamePart(fRaw), l=cleanNamePart(lRaw);
     if(!nameWords(f).length){ toast(t('needFirstName')); el.querySelector('#lnFirst').focus(); return; }
     if(!nameWords(l).length){ toast(t('needLastName')); el.querySelector('#lnLast').focus(); return; }
     const cs=clientSupa(); if(!cs){ toast(t('offline')); return; }
@@ -4295,7 +4310,7 @@ Object.assign(I18N.en,{
   verify:'Log in',verifying:'Checking…',
   codeWrong:"That code isn't right or has expired. Try again or ask for a new one.",
   resendIn:'New code in',resend:'Send a new code',changeNumber:'Use a different number',
-  nameTitle:'Welcome to Dolce+',nameLede:'Please write your first and last name, so our team can find your bookings easily.',firstName:'First name',lastName:'Last name',needFirstName:'Please enter your first name.',needLastName:'Please enter your last name.',lnTitle:'Add your last name',lnLede:'So our team can find your bookings easily, please add your last name.',lnSave:'Save',lnLater:'Later',lnSaved:'Thank you! Your name is saved.',continueBtn:'Continue',
+  nameTitle:'Welcome to Dolce+',nameLede:'Please write your first and last name, so our team can find your bookings easily.',firstName:'First name',lastName:'Last name',needFirstName:'Please enter your first name.',needLastName:'Please enter your last name.',needValidName:'Please use letters only — no numbers or emoji.',lnTitle:'Add your last name',lnLede:'So our team can find your bookings easily, please add your last name.',lnSave:'Save',lnLater:'Later',lnSaved:'Thank you! Your name is saved.',continueBtn:'Continue',
   waitMinute:'Please wait a minute before asking for another code.',
   sendFailed:"We couldn't send the code right now. Please try again, or message us on WhatsApp.",
   offline:'No internet connection. Please try again.',
@@ -4336,7 +4351,7 @@ Object.assign(I18N.ar,{
   verify:'تسجيل الدخول',verifying:'جارٍ التحقق…',
   codeWrong:'الرمز غير صحيح أو انتهت صلاحيته. حاول مرة أخرى أو اطلب رمزاً جديداً.',
   resendIn:'رمز جديد بعد',resend:'أرسل رمزاً جديداً',changeNumber:'استخدم رقماً آخر',
-  nameTitle:'أهلاً بك في Dolce+',nameLede:'يرجى كتابة اسمك الأول واسم العائلة، ليتمكن فريقنا من إيجاد حجوزاتك بسهولة.',firstName:'الاسم الأول',lastName:'اسم العائلة',needFirstName:'يرجى كتابة اسمك الأول.',needLastName:'يرجى كتابة اسم العائلة.',lnTitle:'أضف اسم العائلة',lnLede:'ليتمكن فريقنا من إيجاد حجوزاتك بسهولة، يرجى إضافة اسم العائلة.',lnSave:'حفظ',lnLater:'لاحقاً',lnSaved:'شكراً! تم حفظ اسمك.',continueBtn:'متابعة',
+  nameTitle:'أهلاً بك في Dolce+',nameLede:'يرجى كتابة اسمك الأول واسم العائلة، ليتمكن فريقنا من إيجاد حجوزاتك بسهولة.',firstName:'الاسم الأول',lastName:'اسم العائلة',needFirstName:'يرجى كتابة اسمك الأول.',needLastName:'يرجى كتابة اسم العائلة.',needValidName:'يرجى استخدام الحروف فقط — بدون أرقام أو رموز تعبيرية.',lnTitle:'أضف اسم العائلة',lnLede:'ليتمكن فريقنا من إيجاد حجوزاتك بسهولة، يرجى إضافة اسم العائلة.',lnSave:'حفظ',lnLater:'لاحقاً',lnSaved:'شكراً! تم حفظ اسمك.',continueBtn:'متابعة',
   waitMinute:'يرجى الانتظار دقيقة قبل طلب رمز آخر.',
   sendFailed:'تعذّر إرسال الرمز الآن. حاول مرة أخرى أو راسلنا على واتساب.',
   offline:'لا يوجد اتصال بالإنترنت. حاول مرة أخرى.',
@@ -4377,7 +4392,7 @@ Object.assign(I18N.ku,{
   verify:'چوونەژوورەوە',verifying:'پشکنین…',
   codeWrong:'کۆدەکە هەڵەیە یان بەسەرچووە. دووبارە هەوڵ بدەرەوە یان کۆدێکی نوێ داوا بکە.',
   resendIn:'کۆدی نوێ دوای',resend:'ناردنی کۆدێکی نوێ',changeNumber:'ژمارەیەکی تر بەکاربهێنە',
-  nameTitle:'بەخێربێیت بۆ Dolce+',nameLede:'تکایە ناوی یەکەم و ناوی کۆتاییت بنووسە، بۆ ئەوەی تیمەکەمان بە ئاسانی حجزەکانت بدۆزێتەوە.',firstName:'ناوی یەکەم',lastName:'ناوی کۆتایی',needFirstName:'تکایە ناوی یەکەمت بنووسە.',needLastName:'تکایە ناوی کۆتاییت بنووسە.',lnTitle:'ناوی کۆتاییت زیاد بکە',lnLede:'بۆ ئەوەی تیمەکەمان بە ئاسانی حجزەکانت بدۆزێتەوە، تکایە ناوی کۆتاییت زیاد بکە.',lnSave:'پاشەکەوت',lnLater:'دواتر',lnSaved:'سوپاس! ناوەکەت پاشەکەوت کرا.',continueBtn:'بەردەوامبە',
+  nameTitle:'بەخێربێیت بۆ Dolce+',nameLede:'تکایە ناوی یەکەم و ناوی کۆتاییت بنووسە، بۆ ئەوەی تیمەکەمان بە ئاسانی حجزەکانت بدۆزێتەوە.',firstName:'ناوی یەکەم',lastName:'ناوی کۆتایی',needFirstName:'تکایە ناوی یەکەمت بنووسە.',needLastName:'تکایە ناوی کۆتاییت بنووسە.',needValidName:'تکایە تەنها پیت بەکاربهێنە — بێ ژمارە و ئیمۆجی.',lnTitle:'ناوی کۆتاییت زیاد بکە',lnLede:'بۆ ئەوەی تیمەکەمان بە ئاسانی حجزەکانت بدۆزێتەوە، تکایە ناوی کۆتاییت زیاد بکە.',lnSave:'پاشەکەوت',lnLater:'دواتر',lnSaved:'سوپاس! ناوەکەت پاشەکەوت کرا.',continueBtn:'بەردەوامبە',
   waitMinute:'تکایە خولەکێک چاوەڕێ بکە پێش داواکردنی کۆدێکی تر.',
   sendFailed:'ئێستا نەمانتوانی کۆدەکە بنێرین. دووبارە هەوڵ بدەرەوە یان لە واتساپ نامەمان بۆ بنێرە.',
   offline:'ئینتەرنێت نییە. تکایە دووبارە هەوڵ بدەرەوە.',
@@ -5446,6 +5461,7 @@ function readGuestDetails(){
   const phone=readPhoneField('guestPhone');
   const consent=true;   // owner's decision: every client gets aftercare
   if(!name){ toast(t('needName')); nameEl.focus(); return null; }
+  if(!validName(name)){ toast(t('needValidName')); nameEl.focus(); return null; }
   // Long enough to be a real number, whatever way it has been written.
   if(!phone){
     toast(t('needPhone')); document.getElementById('guestPhone').focus(); return null;
@@ -6113,6 +6129,7 @@ async function placeBrandOrder(brand,btn){
     const nm=document.getElementById('bsGuestName');
     name=nm?nm.value.trim():''; phone=readPhoneField('bsGuestPhone')||'';
     if(!name){ toast(t('needName')); if(nm) nm.focus(); return; }
+    if(!validName(name)){ toast(t('needValidName')); if(nm) nm.focus(); return; }
     if(!phone){ toast(t('needPhone')); const pe=document.getElementById('bsGuestPhone'); if(pe) pe.focus(); return; }
     const g=loadGuestDetails(); const cc=document.getElementById('bsGuestPhone_cc');
     saveGuestDetails({...g,name,phone,phoneIso:cc?cc.value:'',phoneNat:(document.getElementById('bsGuestPhone')||{}).value||''});
@@ -9255,6 +9272,7 @@ function bindScreen(){
   if(authSaveName) authSaveName.addEventListener('click',async()=>{
     if(authBusy) return;
     const fnEl=document.getElementById('authNameInput'), lnEl=document.getElementById('authLastName');
+    if((fnEl.value.trim()&&!validName(fnEl.value)) || (lnEl && lnEl.value.trim() && !validName(lnEl.value))){ toast(t('needValidName')); return; }
     const first=cleanNamePart(fnEl.value), last=lnEl?cleanNamePart(lnEl.value):'';
     if(!nameWords(first).length){ toast(t('needFirstName')); fnEl.focus(); return; }
     if(lnEl && !nameWords(last).length){ toast(t('needLastName')); lnEl.focus(); return; }
@@ -15174,7 +15192,7 @@ function renderClientProfile(wrap,c){
   const en=document.getElementById('cl_editName');
   if(en) en.addEventListener('click',()=>{
     const box=document.getElementById('cl_nameBox'); if(!box) return;
-    const parts=String(c.name||'').trim().split(/\s+/);
+    const parts=cleanNamePart(c.name).split(/\s+/);
     const f0=parts[0]||'', l0=parts.slice(1).join(' ');
     box.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
         <label style="display:flex;flex-direction:column;font-size:12px;">First name<input id="cl_fn" type="text" maxlength="40" value="${esc(f0)}" style="min-width:140px;"></label>
@@ -15185,7 +15203,9 @@ function renderClientProfile(wrap,c){
     document.getElementById('cl_cancelName').addEventListener('click',()=>renderAdminClients());
     const sv=document.getElementById('cl_saveName');
     sv.addEventListener('click',async()=>{
-      const f=cleanNamePart(document.getElementById('cl_fn').value), l=cleanNamePart(document.getElementById('cl_ln').value);
+      const fRaw=document.getElementById('cl_fn').value, lRaw=document.getElementById('cl_ln').value;
+      if((fRaw.trim()&&!validName(fRaw))||(lRaw.trim()&&!validName(lRaw))){ toast('Names can only have letters — no numbers or emoji.','err'); return; }
+      const f=cleanNamePart(fRaw), l=cleanNamePart(lRaw);
       if(!nameWords(f).length){ toast('Please enter the first name.','err'); return; }
       if(!nameWords(l).length){ toast('Please enter the last name.','err'); return; }
       if(!supa){ toast('No connection — please try again.','err'); return; }
