@@ -1616,6 +1616,9 @@
   .cl-auth{max-width:440px;margin:0 auto;padding-top:4px;}
   .cl-auth .lux-h2{margin-bottom:2px;}
   .cl-label{display:block;margin:6px 0 8px;font:500 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--label,var(--muted));}
+  .ln-sheet{position:absolute;inset:12px;border-radius:34px;overflow:hidden;z-index:600;background:rgba(40,28,18,.42);display:flex;align-items:flex-end;justify-content:center;}
+  .phone.fullscreen .ln-sheet{inset:0;border-radius:0;}
+  .ln-card{background:var(--cream,#f4eee3);width:100%;max-width:520px;box-sizing:border-box;border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px rgba(0,0,0,.18);}
   .cl-input{width:100%;box-sizing:border-box;border:1px solid var(--lux-hair);border-radius:14px;background:var(--ivory);
     padding:14px 16px;font:400 17px var(--sans);color:var(--ink);outline:none;-webkit-appearance:none;}
   .cl-input:focus{border-color:var(--champagne,#c8a96a);box-shadow:0 0 0 3px rgba(200,169,106,.18);}
@@ -4113,6 +4116,51 @@ function continueAsGuest(){
   goto('welcome','back');
 }
 
+/* ---- Full names: first + last ----
+   New accounts give both. Clients who signed up with one name are asked once
+   (again after 3 days if they tap "Later"); staff can complete names in Admin. */
+function cleanNamePart(v){ return String(v||'').replace(/\s+/g,' ').trim().slice(0,40); }
+function nameWords(n){ return String(n||'').trim().split(/\s+/).filter(w=>(w.match(/\p{L}/gu)||[]).length>=2); }
+function hasFullName(n){ return nameWords(n).length>=2; }
+const LASTNAME_SNOOZE_KEY='odc_lastname_later';
+let lastNameAsked=false;
+function maybeAskLastName(){
+  if(lastNameAsked || !clientIn() || !loggedInClient || hasFullName(loggedInClient.name)) return;
+  if(['auth','booking'].includes(currentScreen) || document.getElementById('lnSheet')) return;
+  try{ if(Number(localStorage.getItem(LASTNAME_SNOOZE_KEY)||0)>Date.now()) return; }catch(e){}
+  lastNameAsked=true;
+  const first=cleanNamePart(loggedInClient.name);
+  const el=document.createElement('div');
+  el.id='lnSheet'; el.className='ln-sheet'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-labelledby','lnTitle');
+  el.innerHTML=`<div class="ln-card">
+      <h2 class="lux-h2" id="lnTitle" style="margin:0 0 6px;">${esc(t('lnTitle'))}</h2>
+      <p class="lux-lede" style="margin:0 0 14px;">${esc(t('lnLede'))}</p>
+      <label class="cl-label" for="lnFirst">${esc(t('firstName'))}</label>
+      <input class="cl-input" id="lnFirst" type="text" autocomplete="given-name" maxlength="40" value="${attr(first)}">
+      <label class="cl-label" for="lnLast">${esc(t('lastName'))}</label>
+      <input class="cl-input" id="lnLast" type="text" autocomplete="family-name" maxlength="40">
+      <button class="primary-btn" id="lnSave" style="margin-top:16px;">${esc(t('lnSave'))}</button>
+      <div class="cl-row" style="justify-content:center;"><button class="lux-link" id="lnLater">${esc(t('lnLater'))}</button></div>
+    </div>`;
+  (document.querySelector('.phone')||document.body).appendChild(el);
+  const close=()=>{ el.remove(); };
+  el.querySelector('#lnLater').addEventListener('click',()=>{ try{ localStorage.setItem(LASTNAME_SNOOZE_KEY,String(Date.now()+3*24*3600*1000)); }catch(e){} close(); });
+  const save=el.querySelector('#lnSave');
+  save.addEventListener('click',async()=>{
+    const f=cleanNamePart(el.querySelector('#lnFirst').value), l=cleanNamePart(el.querySelector('#lnLast').value);
+    if(!nameWords(f).length){ toast(t('needFirstName')); el.querySelector('#lnFirst').focus(); return; }
+    if(!nameWords(l).length){ toast(t('needLastName')); el.querySelector('#lnLast').focus(); return; }
+    const cs=clientSupa(); if(!cs){ toast(t('offline')); return; }
+    busyBtn(save,'…');
+    let res; try{ res=await cs.rpc('set_my_name',{p_name:f+' '+l}); }catch(e){ res={error:{message:'fetch'}}; }
+    if(res.error){ freeBtn(save); toast(/fetch|network/i.test(String(res.error.message))?t('offline'):t('sendFailed'),'err'); return; }
+    loggedInClient.name=String(res.data||(f+' '+l));
+    try{ localStorage.setItem(CLIENT_CACHE_KEY,JSON.stringify(loggedInClient)); }catch(e){}
+    close(); toast(t('lnSaved'));
+    if(currentScreen==='profile') render();
+  });
+  setTimeout(()=>{ const i=el.querySelector('#lnLast'); if(i) i.focus(); },50);
+}
 function setLoggedInClient(row){
   loggedInClient={id:row.id,name:row.name||'',phone:row.phone||row.contact_phone||'',email:row.email||'',contactEmail:row.contact_email||'',birth:row.birth_date||'',points:Number(row.points)||0};
   try{ localStorage.setItem(CLIENT_CACHE_KEY,JSON.stringify(loggedInClient)); }catch(e){}
@@ -4247,7 +4295,7 @@ Object.assign(I18N.en,{
   verify:'Log in',verifying:'Checking…',
   codeWrong:"That code isn't right or has expired. Try again or ask for a new one.",
   resendIn:'New code in',resend:'Send a new code',changeNumber:'Use a different number',
-  nameTitle:'Welcome to Dolce+',nameLede:'What should we call you?',continueBtn:'Continue',
+  nameTitle:'Welcome to Dolce+',nameLede:'Please write your first and last name, so our team can find your bookings easily.',firstName:'First name',lastName:'Last name',needFirstName:'Please enter your first name.',needLastName:'Please enter your last name.',lnTitle:'Add your last name',lnLede:'So our team can find your bookings easily, please add your last name.',lnSave:'Save',lnLater:'Later',lnSaved:'Thank you! Your name is saved.',continueBtn:'Continue',
   waitMinute:'Please wait a minute before asking for another code.',
   sendFailed:"We couldn't send the code right now. Please try again, or message us on WhatsApp.",
   offline:'No internet connection. Please try again.',
@@ -4288,7 +4336,7 @@ Object.assign(I18N.ar,{
   verify:'تسجيل الدخول',verifying:'جارٍ التحقق…',
   codeWrong:'الرمز غير صحيح أو انتهت صلاحيته. حاول مرة أخرى أو اطلب رمزاً جديداً.',
   resendIn:'رمز جديد بعد',resend:'أرسل رمزاً جديداً',changeNumber:'استخدم رقماً آخر',
-  nameTitle:'أهلاً بك في Dolce+',nameLede:'ما الاسم الذي تحب أن نناديك به؟',continueBtn:'متابعة',
+  nameTitle:'أهلاً بك في Dolce+',nameLede:'يرجى كتابة اسمك الأول واسم العائلة، ليتمكن فريقنا من إيجاد حجوزاتك بسهولة.',firstName:'الاسم الأول',lastName:'اسم العائلة',needFirstName:'يرجى كتابة اسمك الأول.',needLastName:'يرجى كتابة اسم العائلة.',lnTitle:'أضف اسم العائلة',lnLede:'ليتمكن فريقنا من إيجاد حجوزاتك بسهولة، يرجى إضافة اسم العائلة.',lnSave:'حفظ',lnLater:'لاحقاً',lnSaved:'شكراً! تم حفظ اسمك.',continueBtn:'متابعة',
   waitMinute:'يرجى الانتظار دقيقة قبل طلب رمز آخر.',
   sendFailed:'تعذّر إرسال الرمز الآن. حاول مرة أخرى أو راسلنا على واتساب.',
   offline:'لا يوجد اتصال بالإنترنت. حاول مرة أخرى.',
@@ -4329,7 +4377,7 @@ Object.assign(I18N.ku,{
   verify:'چوونەژوورەوە',verifying:'پشکنین…',
   codeWrong:'کۆدەکە هەڵەیە یان بەسەرچووە. دووبارە هەوڵ بدەرەوە یان کۆدێکی نوێ داوا بکە.',
   resendIn:'کۆدی نوێ دوای',resend:'ناردنی کۆدێکی نوێ',changeNumber:'ژمارەیەکی تر بەکاربهێنە',
-  nameTitle:'بەخێربێیت بۆ Dolce+',nameLede:'حەز دەکەیت بە چ ناوێک بانگت بکەین؟',continueBtn:'بەردەوامبە',
+  nameTitle:'بەخێربێیت بۆ Dolce+',nameLede:'تکایە ناوی یەکەم و ناوی کۆتاییت بنووسە، بۆ ئەوەی تیمەکەمان بە ئاسانی حجزەکانت بدۆزێتەوە.',firstName:'ناوی یەکەم',lastName:'ناوی کۆتایی',needFirstName:'تکایە ناوی یەکەمت بنووسە.',needLastName:'تکایە ناوی کۆتاییت بنووسە.',lnTitle:'ناوی کۆتاییت زیاد بکە',lnLede:'بۆ ئەوەی تیمەکەمان بە ئاسانی حجزەکانت بدۆزێتەوە، تکایە ناوی کۆتاییت زیاد بکە.',lnSave:'پاشەکەوت',lnLater:'دواتر',lnSaved:'سوپاس! ناوەکەت پاشەکەوت کرا.',continueBtn:'بەردەوامبە',
   waitMinute:'تکایە خولەکێک چاوەڕێ بکە پێش داواکردنی کۆدێکی تر.',
   sendFailed:'ئێستا نەمانتوانی کۆدەکە بنێرین. دووبارە هەوڵ بدەرەوە یان لە واتساپ نامەمان بۆ بنێرە.',
   offline:'ئینتەرنێت نییە. تکایە دووبارە هەوڵ بدەرەوە.',
@@ -5441,8 +5489,10 @@ function renderClientAuth(){
       <div class="lux-eyebrow"><bdi>Dolce+</bdi></div>
       <h2 class="lux-h2">${t('nameTitle')}</h2>
       <p class="lux-lede">${t(byEmail?'nameLedeEmail':'nameLede')}</p>
-      <label class="cl-label" for="authNameInput">${t('yourName')}</label>
-      <input class="cl-input" id="authNameInput" type="text" autocomplete="name" maxlength="80">
+      <label class="cl-label" for="authNameInput">${t('firstName')}</label>
+      <input class="cl-input" id="authNameInput" type="text" autocomplete="given-name" maxlength="40">
+      <label class="cl-label" for="authLastName">${t('lastName')}</label>
+      <input class="cl-input" id="authLastName" type="text" autocomplete="family-name" maxlength="40">
       ${byEmail?`<label class="cl-label" for="authNamePhone">${t('apptPhoneLabel')}</label>
       ${phoneFieldHtml('authNamePhone','','cl-input')}`:''}
       ${byEmail?'':`<label class="cl-label" for="authContactEmail">${t('contactEmailLabel')}</label>
@@ -8751,6 +8801,7 @@ function render(){
   // The conversation with the assistant stays when the screen changes (same messages, still tappable).
   if(keepChat&&keepChat.children.length){ const nc=document.getElementById('aiChat'); if(nc) nc.replaceWith(keepChat); }
   bindScreen();
+  setTimeout(maybeAskLastName,900);
   { const nb=screenEl.querySelector('.screen-body');
     if(nb && keepTop!=null) nb.scrollTop=keepTop;
     else if(nb && isNav && navRestore){
@@ -9203,8 +9254,11 @@ function bindScreen(){
   const authSaveName=document.getElementById('authSaveName');
   if(authSaveName) authSaveName.addEventListener('click',async()=>{
     if(authBusy) return;
-    const name=(document.getElementById('authNameInput').value||'').trim();
-    if(!name){ toast(t('needName')); return; }
+    const fnEl=document.getElementById('authNameInput'), lnEl=document.getElementById('authLastName');
+    const first=cleanNamePart(fnEl.value), last=lnEl?cleanNamePart(lnEl.value):'';
+    if(!nameWords(first).length){ toast(t('needFirstName')); fnEl.focus(); return; }
+    if(lnEl && !nameWords(last).length){ toast(t('needLastName')); lnEl.focus(); return; }
+    const name=(first+' '+last).trim();
     const phoneEl=document.getElementById('authNamePhone');
     let phone='';
     if(phoneEl){
@@ -14905,6 +14959,7 @@ function bindBirthdaysPanel(root,rerender){
   const r=root.querySelector('#bd_msg_reset');
   if(r) r.addEventListener('click',()=>{ try{ localStorage.removeItem(BDAY_MSG_KEY); }catch(e){} rerender(); });
 }
+var clOnlyFirst=false;
 var clSel=null, clQuery='', clPage=0, clTiers=null, clTiersAt=0, clTiersErr=false, clLedger=null, clLedgerErr='';
 const CL_PAGE=25;
 // The local part of a number, so "0750 123 4567", "+964 750 123 4567" and
@@ -14969,7 +15024,9 @@ function renderAdminClients(){
   }
   const G=clientGroups();
   const all=G.groups.map(g=>g.main).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'en',{sensitivity:'base'}));
-  const list=all.filter(c=>G.byId[String(c.id)].members.some(m=>clientMatches(m,clQuery)));
+  const singles=all.filter(c=>!hasFullName(c.name)).length;
+  if(!singles) clOnlyFirst=false;
+  const list=all.filter(c=>(!clOnlyFirst||!hasFullName(c.name)) && G.byId[String(c.id)].members.some(m=>clientMatches(m,clQuery)));
   const pages=Math.max(1,Math.ceil(list.length/CL_PAGE)); if(clPage>=pages) clPage=pages-1;
   const shown=list.slice(clPage*CL_PAGE,(clPage+1)*CL_PAGE).map(c=>({c,s:clientSummary(c)}));
   const loading=supa && !lastRefreshAt && !all.length;
@@ -14977,7 +15034,7 @@ function renderAdminClients(){
   let body;
   if(loading) body=`<div class="adm-card"><div class="adm-empty">Loading clients…</div></div>`;
   else if(!all.length) body=`<div class="adm-card"><div class="adm-empty">No clients yet. Clients appear here once they create a Dolce+ account in the app.</div></div>`;
-  else if(!list.length) body=`<div class="adm-card"><div class="adm-empty">No clients match “${esc(clQuery)}”. Check the spelling, or search by part of the phone number.</div></div>`;
+  else if(!list.length) body=clOnlyFirst&&!clQuery?`<div class="adm-card"><div class="adm-empty">Every client has a first and last name. 🎉</div></div>`:`<div class="adm-card"><div class="adm-empty">No clients match “${esc(clQuery)}”. Check the spelling, or search by part of the phone number.</div></div>`;
   else body=`
     <div class="admin-table-wrap cl-table">
       <table class="admin-table">
@@ -15005,12 +15062,17 @@ function renderAdminClients(){
     ${err}
     <div class="cl-search">
       <input id="cl_q" type="search" placeholder="Search clients by name, phone, or email" value="${esc(clQuery)}" autocomplete="off" aria-label="Search clients by name, phone, or email">
-      <span class="cl-muted" id="cl_count">${all.length?(clQuery?`${list.length} of ${all.length} clients`:`${all.length} client${all.length===1?'':'s'}`):''}</span>
+      <span class="cl-muted" id="cl_count">${all.length?((clQuery||clOnlyFirst)?`${list.length} of ${all.length} clients`:`${all.length} client${all.length===1?'':'s'}`):''}</span>
     </div>
+    ${singles?`<div style="margin:-4px 0 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-sm ${clOnlyFirst?'':'btn-ghost'}" id="cl_onlyFirst" aria-pressed="${clOnlyFirst}">Only first name (${singles})</button>
+      <span class="cl-muted">${clOnlyFirst?'Open a client and tap “Edit name” to add their last name.':'Clients who signed up with one name only.'}</span></div>`:''}
     ${clTiersErr?`<div class="cl-muted" style="margin:-6px 0 10px;">Tiers couldn't be loaded right now — points are still shown.</div>`:''}
     ${all.length&&!clQuery?birthdaysPanelHtml():''}
     <div id="cl_list">${body}</div>`;
   bindBirthdaysPanel(wrap,renderAdminClients);
+  const of=document.getElementById('cl_onlyFirst');
+  if(of) of.addEventListener('click',()=>{ clOnlyFirst=!clOnlyFirst; clPage=0; renderAdminClients(); });
   const q=document.getElementById('cl_q');
   q.addEventListener('input',()=>{ clQuery=q.value; clPage=0; renderAdminClients();
     const q2=document.getElementById('cl_q'); if(q2){ q2.focus(); const n=q2.value.length; try{ q2.setSelectionRange(n,n); }catch(e){} } });
@@ -15057,7 +15119,8 @@ function renderClientProfile(wrap,c){
     <div class="adm-card cl-head">
       <div style="display:flex;align-items:center;gap:14px;min-width:0;">
         <span class="adm-av" style="width:48px;height:48px;font-size:22px;">${esc((c.name||'?')[0])}</span>
-        <div style="min-width:0;"><h2 class="adm-page-title" style="margin:0;">${esc(c.name||'(no name)')}</h2>
+        <div style="min-width:0;" id="cl_nameBox"><h2 class="adm-page-title" style="margin:0;">${esc(c.name||'(no name)')}${hasFullName(c.name)?'':' <span class="cl-muted" style="font-size:13px;font-weight:600;">· last name missing</span>'}</h2>
+          <button class="adm-link" id="cl_editName" style="margin:2px 0 4px;">Edit name</button>
           <div class="cl-muted">${c.createdAt?'Client since '+esc(new Date(c.createdAt).toLocaleDateString('en-GB',{month:'long',year:'numeric'})):'Dolce+ client'} · one account for Dolce, Polished &amp; Core</div></div>
       </div>
       ${lv?`<span class="lo-badge lo-${lv.tier}">${esc(tierNameEn(lv.tier))}</span>`:''}
@@ -15108,6 +15171,34 @@ function renderClientProfile(wrap,c){
     ${linkedRecordsHtml(c)}
     ${userBrandsAll(currentUser).length<Object.keys(BRANDS).length||adminBrandView?`<p class="cl-muted" style="margin-top:12px;">Bookings shown are from ${esc(brandsLabel(userBrands(currentUser)))} only.</p>`:''}`;
   document.getElementById('cl_back').addEventListener('click',()=>{ clSel=null; renderAdminClients(); });
+  const en=document.getElementById('cl_editName');
+  if(en) en.addEventListener('click',()=>{
+    const box=document.getElementById('cl_nameBox'); if(!box) return;
+    const parts=String(c.name||'').trim().split(/\s+/);
+    const f0=parts[0]||'', l0=parts.slice(1).join(' ');
+    box.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+        <label style="display:flex;flex-direction:column;font-size:12px;">First name<input id="cl_fn" type="text" maxlength="40" value="${esc(f0)}" style="min-width:140px;"></label>
+        <label style="display:flex;flex-direction:column;font-size:12px;">Last name<input id="cl_ln" type="text" maxlength="40" value="${esc(l0)}" style="min-width:160px;"></label>
+        <button class="btn btn-sm" id="cl_saveName">Save</button><button class="btn btn-ghost btn-sm" id="cl_cancelName">Cancel</button></div>
+      <div class="cl-muted" style="margin-top:6px;">The client sees this name in the app too.</div>`;
+    document.getElementById(l0?'cl_fn':'cl_ln').focus();
+    document.getElementById('cl_cancelName').addEventListener('click',()=>renderAdminClients());
+    const sv=document.getElementById('cl_saveName');
+    sv.addEventListener('click',async()=>{
+      const f=cleanNamePart(document.getElementById('cl_fn').value), l=cleanNamePart(document.getElementById('cl_ln').value);
+      if(!nameWords(f).length){ toast('Please enter the first name.','err'); return; }
+      if(!nameWords(l).length){ toast('Please enter the last name.','err'); return; }
+      if(!supa){ toast('No connection — please try again.','err'); return; }
+      const full=f+' '+l;
+      busyBtn(sv,'…');
+      let res; try{ res=await supa.from('clients').update({name:full}).eq('id',String(c.id)).select('id'); }catch(e){ res={error:{message:'fetch'}}; }
+      if(res.error||!(res.data||[]).length){ freeBtn(sv); toast(res.error&&/fetch|network/i.test(String(res.error.message))?'No connection — please try again.':'Couldn’t save the name — you may not have permission to edit clients.','err'); return; }
+      const loc=STORE.clients.find(x=>String(x.id)===String(c.id)); if(loc) loc.name=full;
+      try{ saveStore(); }catch(e){}
+      toast('Name saved');
+      renderAdminClients();
+    });
+  });
   const tl=document.getElementById('cl_toLoyalty');
   if(tl) tl.addEventListener('click',()=>{
     const t=document.querySelector('#adminTabsRow [data-admin-tab="loyalty"]'); if(t) t.click();
