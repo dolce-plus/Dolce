@@ -14911,8 +14911,8 @@ function uniqueClientCount(){ return clientGroups().groups.length; }
    message on WhatsApp in one tap (the wording is editable and remembered on
    this device). 29 February birthdays fall on 28 February in other years. */
 var bdayRange='week';
-const BDAY_MSG_KEY='odc_bday_msg';
-const BDAY_MSG_DEFAULT="Happy birthday {name}! 🎂 From all of us at Dolce+, a little birthday gift is waiting for you on your next visit. Reply here to book. 🤍";
+const BDAY_MSG_KEY='odc_bday_msg_v2';   // new key (26 Dec 2026): the owner's new 3-language message replaces older saved wording
+const BDAY_MSG_DEFAULT="Happy Birthday {name}! 🎂🤍\n\nToday is all about you! Wishing you a beautiful year filled with happiness, love and wellness.\n\nBook your appointment now through Dolce+ and receive 50 bonus points as our special birthday gift to you! 🎁\n\nڕۆژی لەدایکبوونت پیرۆز بێت! 🎂🤍\n\nئەمڕۆ ڕۆژی تایبەتی تۆیە! هیوادارین ساڵێکی پڕ لە خۆشی، خۆشەویستی و تەندروستیت هەبێت.\n\nئێستا لە ڕێگەی ئەپی Dolce+ نۆرەکەت بگرە و ٥٠ خاڵی زیادە وەک دیاری ڕۆژی لەدایکبوونت لە ئێمە وەربگرە! 🎁\n\nعيد ميلاد سعيد من Dolce+! 🎂🤍\n\nاليوم هو يومك المميز! نتمنى لك عاماً جميلاً مليئاً بالسعادة والحب والصحة.\n\nاحجز موعدك الآن عبر تطبيق Dolce+ واحصل على 50 نقطة إضافية هدية خاصة منا بمناسبة عيد ميلادك! 🎁\n\nWith love,\nThe Dolce+ Family 🤍";
 function bdayMsg(){ try{ return localStorage.getItem(BDAY_MSG_KEY)||BDAY_MSG_DEFAULT; }catch(e){ return BDAY_MSG_DEFAULT; } }
 function clientBirth(c){
   const g=clientGroupOf(c.id); const ms=g?g.members:[c];
@@ -14952,7 +14952,7 @@ function birthdaysPanelHtml(){
         <span class="bd-act">${wa?`<a class="btn btn-ghost btn-sm" href="${attr(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="btn btn-ghost btn-sm" data-cl-open="${esc(String(x.c.id))}">View</button></span>
       </div>`; }).join('')}</div>`:`<div class="adm-empty">No birthdays ${bdayRange==='today'?'today':bdayRange==='week'?'in the next 7 days':'this month'}.</div>`}
     <details class="bd-msg"><summary>Birthday message (WhatsApp)</summary>
-      <textarea id="bd_msg" rows="3" maxlength="600">${esc(bdayMsg())}</textarea>
+      <textarea id="bd_msg" rows="12" maxlength="3000" style="width:100%;box-sizing:border-box;">${esc(bdayMsg())}</textarea>
       <div class="cl-muted">{name} becomes the client's first name. Saved on this device. <button class="adm-link" id="bd_msg_reset">Back to default</button></div>
     </details>
     ${missing?`<div class="cl-muted" style="margin-top:8px;">${missing} client${missing===1?' has':'s have'} no birthday saved (usually older accounts or records made by reception).</div>`:''}
